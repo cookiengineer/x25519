@@ -77,20 +77,41 @@ func Ladder(k, u *big.Int) *big.Int {
 }
 
 // X25519Raw performs RFC 7748 X25519 and returns the raw output. Low-order
-// inputs produce 32 zero bytes.
+// inputs produce 32 zero bytes. Invalid input lengths return nil; use
+// X25519RawChecked when the error must be distinguishable.
 func X25519Raw(scalar, point []byte) []byte {
-	k := DecodeScalar(scalar)
-	u := DecodeU(point)
-	out := Ladder(k, u)
-	if out == nil {
-		return make([]byte, 32)
+	out, err := X25519RawChecked(scalar, point)
+	if err != nil {
+		return nil
 	}
-	return EncodeU(out)
+	return out
 }
 
-// X25519 performs RFC 7748 X25519 and rejects the all-zero output.
+// X25519RawChecked performs RFC 7748 X25519 and returns the raw output. It
+// requires exactly 32-byte scalar and point inputs.
+func X25519RawChecked(scalar, point []byte) ([]byte, error) {
+	k, err := DecodeScalarChecked(scalar)
+	if err != nil {
+		return nil, err
+	}
+	u, err := DecodeUChecked(point)
+	if err != nil {
+		return nil, err
+	}
+	out := Ladder(k, u)
+	if out == nil {
+		return make([]byte, PointSize), nil
+	}
+	return EncodeU(out), nil
+}
+
+// X25519 performs RFC 7748 X25519 and rejects the all-zero output. It requires
+// exactly 32-byte scalar and point inputs.
 func X25519(scalar, point []byte) ([]byte, error) {
-	out := X25519Raw(scalar, point)
+	out, err := X25519RawChecked(scalar, point)
+	if err != nil {
+		return nil, err
+	}
 	if isZero(out) {
 		return nil, ErrLowOrderPoint
 	}
@@ -98,15 +119,32 @@ func X25519(scalar, point []byte) ([]byte, error) {
 }
 
 // X25519Unclamped performs the Montgomery ladder without clamping the scalar.
-// It is deliberately unsafe and intended for lab demonstrations.
+// It is deliberately unsafe and intended for lab demonstrations. Invalid input
+// lengths return nil; use X25519UnclampedChecked for an explicit error.
 func X25519Unclamped(scalar, point []byte) []byte {
-	k := DecodeScalarUnclamped(scalar)
-	u := DecodeU(point)
+	out, err := X25519UnclampedChecked(scalar, point)
+	if err != nil {
+		return nil
+	}
+	return out
+}
+
+// X25519UnclampedChecked performs the Montgomery ladder without clamping the
+// scalar. It requires exactly 32-byte inputs.
+func X25519UnclampedChecked(scalar, point []byte) ([]byte, error) {
+	k, err := DecodeScalarUnclampedChecked(scalar)
+	if err != nil {
+		return nil, err
+	}
+	u, err := DecodeUChecked(point)
+	if err != nil {
+		return nil, err
+	}
 	out := Ladder(k, u)
 	if out == nil {
-		return make([]byte, 32)
+		return make([]byte, PointSize), nil
 	}
-	return EncodeU(out)
+	return EncodeU(out), nil
 }
 
 func isZero(b []byte) bool {

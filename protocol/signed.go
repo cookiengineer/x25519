@@ -54,6 +54,9 @@ type SignedECDH struct {
 
 // NewSignedECDH creates a signed handshake participant.
 func NewSignedECDH(id *Identity, selfName, peerName, label string, bindIdentities bool, r io.Reader) (*SignedECDH, error) {
+	if id == nil {
+		return nil, errors.New("protocol: nil identity")
+	}
 	eph, err := GenerateKeyPair(r)
 	if err != nil {
 		return nil, err
@@ -98,6 +101,9 @@ func (s *SignedECDH) Respond(init *SignedInit, initiatorID ed25519.PublicKey) (*
 	if init == nil || len(init.Ephemeral) != 32 {
 		return nil, nil, errors.New("protocol: invalid init message")
 	}
+	if len(initiatorID) != ed25519.PublicKeySize {
+		return nil, nil, errors.New("protocol: invalid initiator identity key length")
+	}
 	// In this method SelfName is the responder and PeerName is the initiator.
 	initTranscript := s.initTranscript(s.PeerName, s.SelfName, init.Ephemeral)
 	if !ed25519.Verify(initiatorID, initTranscript, init.Signature) {
@@ -124,6 +130,9 @@ func (s *SignedECDH) Respond(init *SignedInit, initiatorID ed25519.PublicKey) (*
 func (s *SignedECDH) Finish(resp *SignedResp, responderID ed25519.PublicKey) ([]byte, error) {
 	if resp == nil || len(resp.Ephemeral) != 32 {
 		return nil, errors.New("protocol: invalid response message")
+	}
+	if len(responderID) != ed25519.PublicKeySize {
+		return nil, errors.New("protocol: invalid responder identity key length")
 	}
 	full := s.fullTranscript(s.SelfName, s.PeerName, s.Ephemeral.Public, resp.Ephemeral)
 	if !ed25519.Verify(responderID, full, resp.Signature) {

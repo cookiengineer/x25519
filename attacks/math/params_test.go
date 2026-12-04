@@ -227,3 +227,54 @@ func TestX25519_MATH_011_PrivateKeyAliasing(t *testing.T) {
 		t.Fatal("changing a significant scalar bit did not change the public key")
 	}
 }
+
+// TestX25519_MATH_003_InputLengthValidation demonstrates X25519-MATH-003.
+func TestX25519_MATH_003_InputLengthValidation(t *testing.T) {
+	scalar := testutil.Bytes(123, 32)
+	point := make([]byte, 32)
+	point[0] = curve.BaseU
+
+	for _, tc := range []struct {
+		name   string
+		scalar []byte
+		point  []byte
+	}{
+		{"short scalar", scalar[:31], point},
+		{"long scalar", append(append([]byte(nil), scalar...), 0), point},
+		{"short point", scalar, point[:31]},
+		{"long point", scalar, append(append([]byte(nil), point...), 0)},
+	} {
+		if _, err := curve.X25519(tc.scalar, tc.point); err != curve.ErrInvalidLength {
+			t.Errorf("%s: X25519 error = %v, want %v", tc.name, err, curve.ErrInvalidLength)
+		}
+		if out := curve.X25519Raw(tc.scalar, tc.point); out != nil {
+			t.Errorf("%s: X25519Raw returned %x, want nil", tc.name, out)
+		}
+		if out := curve.X25519Unclamped(tc.scalar, tc.point); out != nil {
+			t.Errorf("%s: X25519Unclamped returned %x, want nil", tc.name, out)
+		}
+	}
+
+	if _, err := curve.X25519RawChecked(scalar[:31], point); err != curve.ErrInvalidLength {
+		t.Fatalf("X25519RawChecked accepted a short scalar: %v", err)
+	}
+	if _, err := curve.X25519UnclampedChecked(scalar, point[:31]); err != curve.ErrInvalidLength {
+		t.Fatalf("X25519UnclampedChecked accepted a short point: %v", err)
+	}
+	if _, err := curve.DecodeUChecked(point[:31]); err != curve.ErrInvalidLength {
+		t.Fatalf("DecodeUChecked accepted a short point: %v", err)
+	}
+	if _, err := curve.DecodeScalarChecked(scalar[:31]); err != curve.ErrInvalidLength {
+		t.Fatalf("DecodeScalarChecked accepted a short scalar: %v", err)
+	}
+	if _, err := curve.DecodeScalarUnclampedChecked(scalar[:31]); err != curve.ErrInvalidLength {
+		t.Fatalf("DecodeScalarUnclampedChecked accepted a short scalar: %v", err)
+	}
+	if _, err := curve.ClampScalarChecked(scalar[:31]); err != curve.ErrInvalidLength {
+		t.Fatalf("ClampScalarChecked accepted a short scalar: %v", err)
+	}
+
+	if _, err := curve.X25519(scalar, point); err != nil {
+		t.Fatalf("valid inputs rejected: %v", err)
+	}
+}

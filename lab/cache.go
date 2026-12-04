@@ -5,8 +5,9 @@ import "time"
 // CacheLineBytes is the modelled cache-line size.
 const CacheLineBytes = 64
 
-// CacheLineTable is a line-aligned table used to model cache leakage from
-// secret-indexed lookups.
+// CacheLineTable is a table whose entries are one cache line in size. Go does
+// not guarantee 64-byte heap alignment, so this is a timing model rather than
+// a real physically aligned cache set.
 type CacheLineTable struct {
 	lines [16][]byte
 }

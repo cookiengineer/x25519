@@ -5,8 +5,18 @@ import (
 	"math/big"
 )
 
+const (
+	// ScalarSize is the required length of an X25519 scalar in bytes.
+	ScalarSize = 32
+	// PointSize is the required length of an X25519 u-coordinate in bytes.
+	PointSize = 32
+)
+
 // ErrNotInvertible is returned when an inverse of zero is requested.
 var ErrNotInvertible = errors.New("curve: value is not invertible")
+
+// ErrInvalidLength is returned when a strict X25519 input has the wrong size.
+var ErrInvalidLength = errors.New("curve: X25519 input must be 32 bytes")
 
 // Mod reduces x modulo p.
 func Mod(x *big.Int) *big.Int {
@@ -96,10 +106,13 @@ func DecodeLittleEndian(b []byte) *big.Int {
 	return new(big.Int).SetBytes(rev)
 }
 
-// DecodeU decodes a 32-byte X25519 u-coordinate as specified by RFC 7748:
-// the most significant bit is masked, then the value is reduced modulo p.
+// DecodeU decodes an X25519 u-coordinate as specified by RFC 7748: the most
+// significant bit is masked, then the value is reduced modulo p.
+//
+// This low-level helper zero-pads short inputs and ignores bytes after the
+// first 32. Use DecodeUChecked when the input must be exactly 32 bytes.
 func DecodeU(b []byte) *big.Int {
-	c := make([]byte, 32)
+	c := make([]byte, PointSize)
 	copy(c, b)
 	if len(c) > 0 {
 		c[len(c)-1] &= 0x7f
@@ -107,14 +120,26 @@ func DecodeU(b []byte) *big.Int {
 	return Mod(DecodeLittleEndian(c))
 }
 
+// DecodeUChecked decodes a 32-byte X25519 u-coordinate and rejects other
+// lengths.
+func DecodeUChecked(b []byte) (*big.Int, error) {
+	if len(b) != PointSize {
+		return nil, ErrInvalidLength
+	}
+	return DecodeU(b), nil
+}
+
 // EncodeU encodes a u-coordinate as RFC 7748 requires.
 func EncodeU(u *big.Int) []byte {
 	return LittleEndian32(u)
 }
 
-// DecodeScalar decodes and clamps a 32-byte X25519 scalar.
+// DecodeScalar decodes and clamps an X25519 scalar.
+//
+// This low-level helper zero-pads short inputs and ignores bytes after the
+// first 32. Use DecodeScalarChecked when the input must be exactly 32 bytes.
 func DecodeScalar(b []byte) *big.Int {
-	c := make([]byte, 32)
+	c := make([]byte, ScalarSize)
 	copy(c, b)
 	c[0] &= 248
 	c[31] &= 127
@@ -122,20 +147,52 @@ func DecodeScalar(b []byte) *big.Int {
 	return DecodeLittleEndian(c)
 }
 
-// DecodeScalarUnclamped decodes a 32-byte little-endian scalar without
-// applying RFC 7748's clamping.
+// DecodeScalarChecked decodes and clamps a 32-byte X25519 scalar.
+func DecodeScalarChecked(b []byte) (*big.Int, error) {
+	if len(b) != ScalarSize {
+		return nil, ErrInvalidLength
+	}
+	return DecodeScalar(b), nil
+}
+
+// DecodeScalarUnclamped decodes a little-endian scalar without applying
+// RFC 7748's clamping.
+//
+// This low-level helper zero-pads short inputs and ignores bytes after the
+// first 32. Use DecodeScalarUnclampedChecked when the input must be exactly
+// 32 bytes.
 func DecodeScalarUnclamped(b []byte) *big.Int {
-	c := make([]byte, 32)
+	c := make([]byte, ScalarSize)
 	copy(c, b)
 	return DecodeLittleEndian(c)
 }
 
-// ClampScalar returns the clamped bytes of a 32-byte scalar.
+// DecodeScalarUnclampedChecked decodes a 32-byte little-endian scalar without
+// clamping.
+func DecodeScalarUnclampedChecked(b []byte) (*big.Int, error) {
+	if len(b) != ScalarSize {
+		return nil, ErrInvalidLength
+	}
+	return DecodeScalarUnclamped(b), nil
+}
+
+// ClampScalar returns the clamped bytes of an X25519 scalar.
+//
+// This low-level helper zero-pads short inputs and ignores bytes after the
+// first 32. Use ClampScalarChecked when the input must be exactly 32 bytes.
 func ClampScalar(b []byte) []byte {
-	c := make([]byte, 32)
+	c := make([]byte, ScalarSize)
 	copy(c, b)
 	c[0] &= 248
 	c[31] &= 127
 	c[31] |= 64
 	return c
+}
+
+// ClampScalarChecked returns the clamped bytes of a 32-byte X25519 scalar.
+func ClampScalarChecked(b []byte) ([]byte, error) {
+	if len(b) != ScalarSize {
+		return nil, ErrInvalidLength
+	}
+	return ClampScalar(b), nil
 }

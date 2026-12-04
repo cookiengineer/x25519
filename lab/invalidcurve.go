@@ -210,6 +210,10 @@ type InvalidCurveLeak struct {
 // InvalidCurveAttack recovers a small secret scalar by sending points from
 // curves with smooth orders that share the same a coefficient. The toy field
 // is p=97 and the toy curve is y^2 = x^3 + x + b.
+//
+// The recovered value is the secret modulo lcm(3,5,7,13,2) = 2730. For a toy
+// secret below that bound the value is exact; larger secrets are only recovered
+// modulo 2730.
 func InvalidCurveAttack(secret *big.Int) (*big.Int, []InvalidCurveLeak, error) {
 	if secret == nil {
 		return nil, nil, errors.New("lab: nil secret")

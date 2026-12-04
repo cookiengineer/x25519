@@ -109,8 +109,13 @@ func TestAttackCatalogCoverage(t *testing.T) {
 		if a.Test == "" {
 			continue
 		}
-		if _, ok := funcs[a.Test]; !ok {
+		doc, ok := funcs[a.Test]
+		if !ok {
 			t.Errorf("%s: test %s does not exist", a.ID, a.Test)
+			continue
+		}
+		if !strings.Contains(doc, a.ID) {
+			t.Errorf("%s: test %s doc does not reference %s", a.ID, a.Test, a.ID)
 		}
 	}
 

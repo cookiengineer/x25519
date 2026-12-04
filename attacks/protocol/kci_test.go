@@ -33,7 +33,7 @@ func TestX25519_PROTO_002_KCI(t *testing.T) {
 	}
 
 	// Alice's long-term private key is compromised. The attacker can compute
-	// the same key with Bob's public key and impersonate Bob to Alice.
+	// the same key with Bob's public key.
 	attackerKey, attackerTag, err := protocol.StaticDHKeyAndTag(alice.KeyPair.Private, bob.PublicKey(), label)
 	if err != nil {
 		t.Fatal(err)
@@ -43,6 +43,27 @@ func TestX25519_PROTO_002_KCI(t *testing.T) {
 	}
 	if !protocol.VerifyStaticTag(aliceKey, attackerTag, label) {
 		t.Fatal("Alice rejected the attacker's valid tag")
+	}
+
+	// A stronger impersonation uses an attacker-chosen peer key: Alice
+	// computes the same value with the rogue key and accepts the tag.
+	rogue, err := protocol.NewRawECDH(testutil.Reader(21))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rogueKey, rogueTag, err := protocol.StaticDHKeyAndTag(alice.KeyPair.Private, rogue.PublicKey(), label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliceRogueKey, _, err := alice.Compute(rogue.PublicKey(), label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(rogueKey, aliceRogueKey) {
+		t.Fatal("attacker did not match Alice's rogue-key computation")
+	}
+	if !protocol.VerifyStaticTag(aliceRogueKey, rogueTag, label) {
+		t.Fatal("Alice rejected the attacker's rogue-key tag")
 	}
 }
 
@@ -100,5 +121,50 @@ func TestX25519_PROTO_013_SignedECDHMitigation(t *testing.T) {
 	}
 	if _, err := rogueInit.Finish(rogueResp, bobID.Public); err == nil {
 		t.Fatal("Alice accepted a response signed with the wrong identity")
+	}
+}
+
+// TestX25519_PROTO_013_RejectsMalformedIdentityKeys demonstrates
+// X25519-PROTO-013. Malformed public keys must return an error rather than
+// reaching ed25519.Verify, which panics on the wrong length.
+func TestX25519_PROTO_013_RejectsMalformedIdentityKeys(t *testing.T) {
+	if _, err := protocol.NewSignedECDH(nil, "Alice", "Bob", "signed-ecdh-test", true, testutil.Reader(33)); err == nil {
+		t.Fatal("NewSignedECDH accepted a nil identity")
+	}
+	aliceID, err := protocol.NewIdentity(testutil.Reader(34))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bobID, err := protocol.NewIdentity(testutil.Reader(35))
+	if err != nil {
+		t.Fatal(err)
+	}
+	alice, err := protocol.NewSignedECDH(aliceID, "Alice", "Bob", "signed-ecdh-test", true, testutil.Reader(36))
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := protocol.NewSignedECDH(bobID, "Bob", "Alice", "signed-ecdh-test", true, testutil.Reader(37))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	init := alice.InitMessage()
+	if _, _, err := bob.Respond(init, []byte{1, 2, 3}); err == nil {
+		t.Fatal("Respond accepted a malformed initiator identity key")
+	}
+
+	resp, bobKey, err := bob.Respond(init, aliceID.Public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := alice.Finish(resp, []byte{1, 2, 3}); err == nil {
+		t.Fatal("Finish accepted a malformed responder identity key")
+	}
+	aliceKey, err := alice.Finish(resp, bobID.Public)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(aliceKey, bobKey) {
+		t.Fatal("valid handshake keys do not agree")
 	}
 }

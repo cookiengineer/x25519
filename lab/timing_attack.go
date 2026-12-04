@@ -3,12 +3,16 @@ package lab
 import (
 	"math"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/cookiengineer/x25519/timing"
 )
 
-var spinSink uint64
+var (
+	spinMu   sync.Mutex
+	spinSink uint64
+)
 
 // spin performs a deterministic amount of CPU work. It is used by the timing
 // demonstrations to create measurable, secret-dependent workloads.
@@ -16,6 +20,8 @@ func spin(units int) {
 	if units <= 0 {
 		return
 	}
+	spinMu.Lock()
+	defer spinMu.Unlock()
 	x := spinSink + 0x9e3779b97f4a7c15
 	for i := 0; i < units; i++ {
 		x ^= x << 13
@@ -140,14 +146,31 @@ func RecoverBitsFromStepTraceWithThreshold(traces [][]time.Duration, bits int, t
 }
 
 // RecoverBitsFromStepTrace classifies each bit by comparing its median cost
-// with the median cost of all bits. It requires contrast between zero and one
-// bits; use RecoverBitsFromStepTraceWithThreshold when the costs are known.
+// with the midpoint between the cheapest and most expensive bit positions. It
+// requires contrast between zero and one bits; use
+// RecoverBitsFromStepTraceWithThreshold when the costs are known, including the
+// all-zero and all-one cases where no contrast exists.
 func RecoverBitsFromStepTrace(traces [][]time.Duration, bits int) uint8 {
 	medians := StepTraceBitMedians(traces)
 	if len(medians) < bits || bits > 8 {
 		return 0
 	}
-	return RecoverBitsFromStepTraceWithThreshold(traces, bits, medianDuration(medians[:bits]))
+	lo, hi := medians[0], medians[0]
+	for _, m := range medians[1:bits] {
+		if m < lo {
+			lo = m
+		}
+		if m > hi {
+			hi = m
+		}
+	}
+	if hi == lo {
+		// All positions look identical: the trace alone cannot distinguish an
+		// all-zero secret from an all-one secret. Callers that know the costs
+		// should use RecoverBitsFromStepTraceWithThreshold.
+		return 0
+	}
+	return RecoverBitsFromStepTraceWithThreshold(traces, bits, lo+(hi-lo)/2)
 }
 
 func medianDuration(v []time.Duration) time.Duration {

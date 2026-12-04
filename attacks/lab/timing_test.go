@@ -3,6 +3,7 @@ package xlab_test
 import (
 	"math/big"
 	"testing"
+	"time"
 
 	"github.com/cookiengineer/x25519/lab"
 )
@@ -20,6 +21,41 @@ func TestX25519_IMPL_012_BranchTrace(t *testing.T) {
 	ctB := lab.LadderBranchTrace(b, 16, true)
 	if !equalStrings(ctA, ctB) {
 		t.Fatal("constant-time ladder trace depends on the scalar")
+	}
+}
+
+// TestX25519_IMPL_012_BitRecoveryAllWeights demonstrates X25519-IMPL-012 with
+// deterministic traces for every non-constant 8-bit secret.
+func TestX25519_IMPL_012_BitRecoveryAllWeights(t *testing.T) {
+	tracesFor := func(secret uint8) [][]time.Duration {
+		traces := make([][]time.Duration, 4)
+		for r := range traces {
+			trace := make([]time.Duration, 8)
+			for bit := range trace {
+				trace[bit] = 4 * time.Microsecond
+				if secret&(1<<bit) != 0 {
+					trace[bit] = 16 * time.Microsecond
+				}
+			}
+			traces[r] = trace
+		}
+		return traces
+	}
+
+	for secret := 1; secret < 255; secret++ {
+		got := lab.RecoverBitsFromStepTrace(tracesFor(uint8(secret)), 8)
+		if got != uint8(secret) {
+			t.Fatalf("recovered %08b, want %08b", got, secret)
+		}
+	}
+
+	// The all-zero and all-one traces have no internal contrast; with a known
+	// threshold both cases are still recoverable.
+	for _, secret := range []uint8{0x00, 0xFF} {
+		got := lab.RecoverBitsFromStepTraceWithThreshold(tracesFor(secret), 8, 10*time.Microsecond)
+		if got != secret {
+			t.Fatalf("threshold recovery for %08b returned %08b", secret, got)
+		}
 	}
 }
 

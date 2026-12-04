@@ -4,6 +4,10 @@
 // The code in this package is meant for auditing, differential testing and
 // educational attack scenarios. It is not constant time and must not be used
 // to protect production secrets. Production code should use crypto/ecdh.
+//
+// X25519 and the *Checked decoders require exactly 32-byte inputs, matching
+// crypto/ecdh. The low-level Decode* and ClampScalar helpers are permissive for
+// test convenience and are documented as such.
 package curve
 
 import "math/big"

@@ -63,14 +63,15 @@ func FuzzX25519(f *testing.F) {
 		if (err == nil) != (werr == nil) {
 			t.Fatalf("error mismatch: curve=%v ecdh=%v", err, werr)
 		}
-		if err == nil && !bytes.Equal(got, want) {
-			t.Fatalf("ladder mismatch\n got %x\nwant %x", got, want)
-		}
-		if err != nil {
-			// Any accepted low-order input must produce the zero output.
-			raw := curve.X25519Raw(scalar, point)
-			if !curve.IsZero(raw) {
-				t.Fatalf("X25519 rejected input but raw output is non-zero: %x", raw)
+		if err == nil {
+			if len(got) != 32 {
+				t.Fatalf("X25519 returned %d bytes, want 32", len(got))
+			}
+			if got[31]&0x80 != 0 {
+				t.Fatalf("X25519 output has the high bit set: %x", got)
+			}
+			if !bytes.Equal(got, want) {
+				t.Fatalf("ladder mismatch\n got %x\nwant %x", got, want)
 			}
 		}
 	})

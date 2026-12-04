@@ -52,3 +52,47 @@ func TestX25519_PROTO_009_Reflection(t *testing.T) {
 		t.Fatal("direction-separated channel accepted a reflected ciphertext")
 	}
 }
+
+// TestX25519_PROTO_009_DuplexInteroperability demonstrates X25519-PROTO-009 and
+// checks that the role-based duplex key schedule is actually interoperable.
+func TestX25519_PROTO_009_DuplexInteroperability(t *testing.T) {
+	master := testutil.Bytes(101, 32)
+	alice, err := protocol.NewDuplex(master, "alice", "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	bob, err := protocol.NewDuplex(master, "bob", "alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	msgAToB := []byte("alice to bob")
+	ct, err := alice.Send.Seal(msgAToB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pt, err := bob.Recv.Open(ct)
+	if err != nil {
+		t.Fatalf("bob could not open alice's message: %v", err)
+	}
+	if string(pt) != string(msgAToB) {
+		t.Fatalf("got %q, want %q", pt, msgAToB)
+	}
+
+	msgBToA := []byte("bob to alice")
+	ct, err = bob.Send.Seal(msgBToA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pt, err = alice.Recv.Open(ct)
+	if err != nil {
+		t.Fatalf("alice could not open bob's message: %v", err)
+	}
+	if string(pt) != string(msgBToA) {
+		t.Fatalf("got %q, want %q", pt, msgBToA)
+	}
+
+	if _, err := protocol.NewDuplex(master, "same", "same"); err == nil {
+		t.Fatal("duplex accepted identical self and peer roles")
+	}
+}

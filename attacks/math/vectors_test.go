@@ -2,6 +2,7 @@ package xmath_test
 
 import (
 	"bytes"
+	"os"
 	"testing"
 
 	"github.com/cookiengineer/x25519/curve"
@@ -79,5 +80,28 @@ func TestX25519_MATH_009_Iterated(t *testing.T) {
 	}
 	if !bytes.Equal(k, testutil.MustHex(t, after1000)) {
 		t.Fatalf("after 1000 iterations:\n got %x\nwant %x", k, after1000)
+	}
+}
+
+// TestX25519_MATH_009_IteratedMillion checks the slow RFC 7748 million-step
+// vector. It is opt-in because the math/big reference ladder is deliberately
+// slow.
+func TestX25519_MATH_009_IteratedMillion(t *testing.T) {
+	if os.Getenv("X25519_SLOW") == "" {
+		t.Skip("set X25519_SLOW=1 to run the 1,000,000-iteration vector")
+	}
+	start, _, _, afterMillion := curve.RFC7748Iterated()
+	k := testutil.MustHex(t, start)
+	u := append([]byte(nil), k...)
+	for i := 0; i < 1_000_000; i++ {
+		next, err := curve.X25519(k, u)
+		if err != nil {
+			t.Fatalf("iteration %d: %v", i+1, err)
+		}
+		u = k
+		k = next
+	}
+	if !bytes.Equal(k, testutil.MustHex(t, afterMillion)) {
+		t.Fatalf("after 1,000,000 iterations:\n got %x\nwant %x", k, afterMillion)
 	}
 }

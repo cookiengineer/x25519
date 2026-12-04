@@ -58,13 +58,23 @@ type Duplex struct {
 	Recv *Channel
 }
 
-// NewDuplex creates a duplex channel with distinct send and receive keys.
-func NewDuplex(master []byte, role string) (*Duplex, error) {
-	sendKey, err := DeriveKey(master, nil, "channel-send-"+role, 32)
+// NewDuplex creates one endpoint of a duplex channel with direction-specific
+// keys. The two peers must call it with mirrored roles, for example
+// NewDuplex(master, "client", "server") and
+// NewDuplex(master, "server", "client"). The send key of one endpoint is then
+// the receive key of the other.
+func NewDuplex(master []byte, selfRole, peerRole string) (*Duplex, error) {
+	if selfRole == "" || peerRole == "" {
+		return nil, errors.New("protocol: duplex roles must not be empty")
+	}
+	if selfRole == peerRole {
+		return nil, errors.New("protocol: duplex roles must be distinct")
+	}
+	sendKey, err := DeriveKey(master, nil, "channel-"+selfRole+"-to-"+peerRole, 32)
 	if err != nil {
 		return nil, err
 	}
-	recvKey, err := DeriveKey(master, nil, "channel-recv-"+role, 32)
+	recvKey, err := DeriveKey(master, nil, "channel-"+peerRole+"-to-"+selfRole, 32)
 	if err != nil {
 		return nil, err
 	}

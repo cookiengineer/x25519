@@ -2,6 +2,7 @@ package xproto_test
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"testing"
 
 	"github.com/cookiengineer/x25519/curve"
@@ -19,20 +20,29 @@ func TestX25519_PROTO_003_UKS(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	malloryID, err := protocol.NewIdentity(testutil.Reader(64))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(malloryID.Public, aliceID.Public) {
+		t.Fatal("test setup error: Mallory and Alice share a key")
+	}
 
 	// No identity binding: signatures cover only the ephemeral keys.
 	alice, err := protocol.NewSignedECDH(aliceID, "Alice", "Bob", "uks-test", false, testutil.Reader(51))
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Bob believes the initiator is Mallory.
+	// Bob believes the initiator is Mallory. The attacker-controlled directory
+	// maps "Mallory" to Alice's real key, so Bob accepts Alice's signature.
 	bob, err := protocol.NewSignedECDH(bobID, "Bob", "Mallory", "uks-test", false, testutil.Reader(61))
 	if err != nil {
 		t.Fatal(err)
 	}
+	directory := map[string]ed25519.PublicKey{"Mallory": aliceID.Public}
 
 	init := alice.InitMessage()
-	resp, bobKey, err := bob.Respond(init, aliceID.Public)
+	resp, bobKey, err := bob.Respond(init, directory["Mallory"])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,6 +68,10 @@ func TestX25519_PROTO_003_UKSMitigation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	malloryID, err := protocol.NewIdentity(testutil.Reader(65))
+	if err != nil {
+		t.Fatal(err)
+	}
 	alice, err := protocol.NewSignedECDH(aliceID, "Alice", "Bob", "uks-test", true, testutil.Reader(53))
 	if err != nil {
 		t.Fatal(err)
@@ -66,8 +80,9 @@ func TestX25519_PROTO_003_UKSMitigation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	directory := map[string]ed25519.PublicKey{"Mallory": malloryID.Public}
 	init := alice.InitMessage()
-	if _, _, err := bob.Respond(init, aliceID.Public); err == nil {
+	if _, _, err := bob.Respond(init, directory["Mallory"]); err == nil {
 		t.Fatal("identity-binding handshake accepted a mismatched peer identity")
 	}
 }
