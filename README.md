@@ -25,10 +25,12 @@ make timing      # all timing scenarios, including crypto/ecdh
 make timing-strict # local timing threshold enforcement
 ```
 
-The full test suite is offline and reproducible. Fixed vectors are vendored
-under `testdata/`. The randomized tests use deterministic readers or assert
-properties rather than specific values. End-to-end files are named after their
-catalog ID suffix.
+The full test suite is offline. Fixed vectors are vendored under `testdata/`.
+The randomized tests use deterministic readers or assert properties rather than
+specific values. Most timing scenarios are deterministic models; the real
+wall-clock scenarios (`X25519-SIDE-001` and `X25519-SIDE-005`) are
+environment-dependent and may need an idle machine. End-to-end files are named
+after their catalog ID suffix.
 
 See the [e2e-tests/README.md](e2e-tests/README.md) for more details.
 
@@ -125,8 +127,8 @@ See [docs/timing-analysis.md](docs/timing-analysis.md) for more details.
 | Weak passphrase-derived key | Offline dictionary recovers the private key | Demonstrated |
 | Cross-protocol key reuse | Ed25519 sign-bit alias bypasses byte-keyed revocation | Demonstrated |
 | Key-type confusion | Ed25519 bytes silently accepted as X25519 | Demonstrated |
-| Error fingerprinting | Implementation validation policy is observable | Demonstrated |
-| Harvest-now-decrypt-later | Classical traffic falls to a future quantum attacker | Demonstrated |
+| Error fingerprinting | Implementation validation policy is observable | Demonstrated (`crypto/ecdh`) |
+| Harvest-now-decrypt-later | Classical traffic falls to a future quantum attacker | Simulated |
 | Cache-line side channel | Prime+Probe-style model recovers the secret line | Demonstrated |
 | Timing leaks | Toy ladder/table/weight attacks recover keys; `crypto/ecdh` diagnostic | Demonstrated/diagnostic |
 | Go `crypto/ecdh`/`crypto/hpke` | Low-order keys rejected | Mitigated |
@@ -196,6 +198,17 @@ created out of personal curiosity about potential flaws in using X25519
 cryptography in practice.
 
 **Treat this project as a research project, and nothing else.**
+
+## Further Reading
+
+I really recommend to read the following articles and codebases if you want
+to know more about the topic. Heavily recommend the filippo's blog, too.
+
+- [Go 1.20 Cryptography](https://words.filippo.io/go-1-20-cryptography/)
+- [The NIST Elliptic Curves Seed Bounty Has Been Claimed](https://words.filippo.io/seeds-solved/)
+- [What to make of the NSA Advisory](https://words.filippo.io/nsa-advisory/)
+- [Fiat-Go Formal Verification Codebase](https://github.com/mit-plv/fiat-crypto/tree/master/fiat-go)
+- [CVE-2022-23806](https://nvd.nist.gov/vuln/detail/cve-2022-23806)
 
 ## License
 

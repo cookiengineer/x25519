@@ -23,8 +23,8 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `X25519-IMPL-004` | 1 | implementation | demonstrated | high | nacl/box accepts low-order recipient keys | `TestX25519_IMPL_004_BoxLowOrder` |
 | `X25519-IMPL-005` | 1 | implementation | mitigated | info | HPKE DHKEM(X25519) rejects low-order keys | `TestX25519_IMPL_005_HPKEDHKEM` |
 | `X25519-IMPL-006` | 1 | implementation | mitigated | info | HPKE MLKEM768-X25519 rejects low-order X25519 components | `TestX25519_IMPL_006_HPKEHybrid` |
-| `X25519-IMPL-007` | 1 | implementation | mitigated | info | TLS 1.3 X25519 integration | `TestX25519_IMPL_007_TLS13` |
-| `X25519-IMPL-008` | 2 | implementation | mitigated | info | SSH curve25519-sha256 integration | `TestX25519_IMPL_008_SSH` |
+| `X25519-IMPL-007` | 1 | implementation | documented | info | TLS 1.3 X25519 integration | `TestX25519_IMPL_007_TLS13` |
+| `X25519-IMPL-008` | 2 | implementation | documented | info | SSH curve25519-sha256 integration | `TestX25519_IMPL_008_SSH` |
 | `X25519-IMPL-009` | 1 | lab | demonstrated | medium | Unclamped scalar leaks k mod 8 up to sign | `TestX25519_IMPL_009_UnclampedSmallSubgroup` |
 | `X25519-IMPL-010` | 2 | lab | demonstrated | high | Invalid-curve attack on a generic Weierstrass toy | `TestX25519_IMPL_010_InvalidCurve` |
 | `X25519-IMPL-011` | 2 | lab | demonstrated | medium | Toy fault injection and scalar recovery | `TestX25519_IMPL_011_FaultInjection` |
@@ -69,6 +69,6 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `X25519-FAULT-003` | 2 | fault | demonstrated | high | Faulted scalar clamp exposes small-subgroup residues | `TestE2E_FAULT_003_ClampBypass` |
 | `X25519-FAULT-004` | 2 | fault | demonstrated | medium | Safe-error oracle recovers scalar bits | `TestE2E_FAULT_004_SafeError` |
 | `X25519-PROTO-020` | 2 | protocol | demonstrated | high | Key rotation/revocation failure accepts historical keys | `TestE2E_PROTO_020_KeyRotationFailure` |
-| `X25519-PROTO-021` | 2 | protocol | demonstrated | high | Harvest-now-decrypt-later against classical-only traffic | `TestE2E_PROTO_021_HarvestNowDecryptLater` |
+| `X25519-PROTO-021` | 2 | protocol | documented | high | Harvest-now-decrypt-later against classical-only traffic | `TestE2E_PROTO_021_HarvestNowDecryptLater` |
 | `X25519-IMPL-017` | 2 | implementation | demonstrated | low | Error behavior fingerprints X25519 implementations | `TestE2E_IMPL_017_ErrorOracleFingerprinting` |
 | `X25519-IMPL-018` | 2 | implementation | demonstrated | medium | Key-type confusion accepts Ed25519 bytes as X25519 | `TestE2E_IMPL_018_KeyTypeConfusion` |

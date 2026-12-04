@@ -60,7 +60,10 @@ deterministic attack-model experiments.
 
 `lab.LeakyLadderStepTrace` performs a different amount of work for each scalar
 bit and records per-bit durations. The attacker averages repeated traces and
-classifies each position. The test recovers a full 8-bit secret.
+classifies each position. The e2e test recovers a representative 8-bit secret,
+and a deterministic unit test covers every non-constant 8-bit scalar. All-zero
+and all-one secrets require an explicit threshold because their traces have no
+internal contrast.
 
 This models fine-grained local observation of a variable-time ladder. It is not
 a remote attack.

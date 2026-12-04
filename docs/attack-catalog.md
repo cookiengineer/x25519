@@ -47,11 +47,11 @@ The parameters match RFC 7748 and the base point has prime order L.
 
 **Attack**
 
-Verify the quadratic twist has order 4L' and a large prime subgroup.
+Verify the quadratic twist parameters, the 4L' order formula, and that a sampled twist point is annihilated by the claimed order.
 
 **Expected result**
 
-The twist is twist-safe; clamped scalars remove the cofactor-4 component.
+The standard 4L' parameters, primality of L', and point annihilation are checked. This is a known-parameter/regression check, not an independent point-counting proof.
 
 **Mitigation**
 
@@ -291,7 +291,7 @@ Differential and regression testing against RFC 7748 and Project Wycheproof.
 
 **Expected result**
 
-The reference ladder and crypto/ecdh agree on all accepted vectors.
+The reference ladder and crypto/ecdh agree on all accepted vectors. The 1,000,000-iteration RFC vector is available as an opt-in test via X25519_SLOW=1.
 
 **Mitigation**
 
@@ -566,7 +566,7 @@ HPKE rejects the hybrid key.
 ## X25519-IMPL-007 — TLS 1.3 X25519 integration
 
 - **Layer:** implementation
-- **Status:** mitigated
+- **Status:** documented
 - **Severity:** info
 - **Tier:** 1
 - **Test:** `TestX25519_IMPL_007_TLS13`
@@ -582,7 +582,7 @@ Force an X25519 TLS 1.3 handshake and verify the negotiated group.
 
 **Expected result**
 
-The standard stack negotiates X25519 successfully.
+The standard stack negotiates X25519 successfully. Low-order rejection is inherited from crypto/ecdh but is not directly exercised by this integration test.
 
 **Mitigation**
 
@@ -596,7 +596,7 @@ The standard stack negotiates X25519 successfully.
 ## X25519-IMPL-008 — SSH curve25519-sha256 integration
 
 - **Layer:** implementation
-- **Status:** mitigated
+- **Status:** documented
 - **Severity:** info
 - **Tier:** 2
 - **Test:** `TestX25519_IMPL_008_SSH`
@@ -607,11 +607,11 @@ The standard stack negotiates X25519 successfully.
 
 **Attack**
 
-Exercise curve25519-sha256 key exchange and verify host keys.
+Exercise a curve25519-sha256 key exchange. The test uses an insecure host-key callback and does not test low-order rejection.
 
 **Expected result**
 
-The standard SSH stack completes an X25519 handshake and rejects invalid low-order peer keys.
+The standard SSH stack completes an X25519 handshake. Low-order rejection comes from curve25519.X25519 by source inspection, but this integration test does not exercise it.
 
 **Mitigation**
 
@@ -846,11 +846,11 @@ The attacker recovers both session keys.
 
 **Attack**
 
-Use the compromised private key with the peer's public key to compute the authentication tag.
+Use the compromised private key with the peer's public key, or with an attacker-chosen rogue key, to compute the authentication tag.
 
 **Expected result**
 
-The attacker impersonates any peer to the compromised party.
+The attacker can compute the shared key and tag for any peer key and is accepted by the compromised party. The test demonstrates both the honest peer key and a rogue key.
 
 **Mitigation**
 
@@ -875,11 +875,11 @@ The attacker impersonates any peer to the compromised party.
 
 **Attack**
 
-Give the two parties different views of the peer identity; both accept the same key.
+Give the two parties different views of the peer identity, for example by mapping Mallory's directory entry to Alice's real key; both accept the same key.
 
 **Expected result**
 
-Alice thinks Bob is the peer while Bob thinks Mallory is.
+Alice thinks Bob is the peer while Bob thinks Mallory is. The test models the directory substitution explicitly.
 
 **Mitigation**
 
@@ -909,7 +909,7 @@ Replace Bob's public key with an equivalent key and use it as another identity.
 
 **Expected result**
 
-The same shared secret is reached under a different key byte string.
+The same shared secret is reached under a different key byte string. The test demonstrates the algebraic equivalence; a full identity-confusion protocol is left as the documented consequence.
 
 **Mitigation**
 
@@ -1200,7 +1200,7 @@ Record per-bit timings of a ladder whose work depends on the scalar bit; average
 
 **Expected result**
 
-The full 8-bit toy scalar is recovered.
+The full 8-bit toy scalar is recovered. All non-constant Hamming weights are covered by deterministic traces; all-zero and all-one secrets require an explicit threshold because the trace has no internal contrast.
 
 **Mitigation**
 
@@ -1437,7 +1437,7 @@ A 12-bit seed space is recovered in well under a second; a 16-bit space is only 
 
 **Attack**
 
-Two sessions generate identical ephemeral keys; recorded traffic from one session decrypts with the other session's state.
+Two sessions generate identical ephemeral keys; recorded traffic from one session decrypts with the other session's state. The test models the RNG-state reuse by supplying the same private-key bytes.
 
 **Expected result**
 
@@ -1691,7 +1691,7 @@ Send points from smooth-order curves with different b coefficients and combine r
 
 **Expected result**
 
-The toy scalar is fully recovered.
+The toy secret is recovered modulo lcm(3,5,7,13,2) = 2730. The test uses a secret below that bound, so the recovered value is exact for the test case.
 
 **Mitigation**
 
@@ -1755,7 +1755,7 @@ Attempt discrete-log or brute-force recovery of the clamped scalar.
 
 **Expected result**
 
-The subgroup is about 2^253 and Pollard rho is about 2^126; the clamped scalar space is 2^251.
+The subgroup is about 2^252 and Pollard rho is about 2^126; the clamped scalar space is 2^251. This is a parameter/known-result check, not a proof of hardness.
 
 **Mitigation**
 
@@ -1784,7 +1784,7 @@ Try to supply a point from an unrelated curve.
 
 **Expected result**
 
-Every x-coordinate is on Curve25519 or its quadratic twist, and the twist is twist-safe.
+Every x-coordinate is on Curve25519 or its quadratic twist, and the twist is twist-safe. The test samples this identity rather than enumerating the field.
 
 **Mitigation**
 
@@ -1814,7 +1814,7 @@ Use an order-8 point to recover the scalar residue.
 
 **Expected result**
 
-The x-coordinate identifies k modulo 8 only up to sign; the candidate set has at most four entries and cannot recover the full key.
+The x-coordinate identifies k modulo 8 only up to sign; the candidate set has at most four entries and cannot recover the full key. The test checks one representative secret; the bound is mathematical.
 
 **Mitigation**
 
@@ -1955,7 +1955,7 @@ The old key is still accepted.
 ## X25519-PROTO-021 — Harvest-now-decrypt-later against classical-only traffic
 
 - **Layer:** protocol
-- **Status:** demonstrated
+- **Status:** documented
 - **Severity:** high
 - **Tier:** 2
 - **Test:** `TestE2E_PROTO_021_HarvestNowDecryptLater`
@@ -1967,11 +1967,11 @@ The old key is still accepted.
 
 **Attack**
 
-Record traffic now; a future quantum computer recovers the ephemeral private key and decrypts it.
+Record traffic now; a future quantum computer recovers the ephemeral private key and decrypts it. The test simulates the break by supplying the recovered private key.
 
 **Expected result**
 
-Classical-only traffic is decryptable after the simulated future break; hybrid KEMs are the mitigation.
+Classical-only traffic is decryptable after the simulated future break; hybrid KEMs are the mitigation. This is a model, not a present-day cryptanalytic result.
 
 **Mitigation**
 
@@ -2001,7 +2001,7 @@ Probe the implementation with edge-case keys and classify its validation policy.
 
 **Expected result**
 
-A stable fingerprint distinguishes strict, twist-accepting, non-canonical-accepting and low-order-accepting implementations.
+The probe produces a stable fingerprint for Go's crypto/ecdh policy. The same edge-case probe can distinguish strict, twist-accepting, non-canonical-accepting and low-order-accepting implementations, but this test only exercises crypto/ecdh.
 
 **Mitigation**
 

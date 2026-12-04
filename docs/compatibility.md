@@ -1,7 +1,8 @@
 # Go compatibility notes
 
 The audit targets Go 1.27 and the standard library implementations. The table
-summarizes observed behavior from the tests.
+summarizes behavior observed in the tests and, where noted below, by source
+inspection.
 
 | API | Low-order public key | Non-canonical encoding | Twist point | Notes |
 |---|---|---|---|---|
@@ -13,6 +14,13 @@ summarizes observed behavior from the tests.
 | `golang.org/x/crypto/curve25519.ScalarMult` | writes 32 zero bytes | accepted | accepted | deprecated; caller must check |
 | `golang.org/x/crypto/nacl/box` | **accepted; known shared key** | accepted | accepted | no validation |
 | `golang.org/x/crypto/ssh` | rejected | accepted | accepted | `curve25519-sha256` uses `X25519` |
+
+The `crypto/ecdh`, `curve25519`, `nacl/box`, and HPKE rows are exercised
+directly by the implementation tests. TLS and SSH are integration tests: they
+verify that the handshake negotiates X25519, but their low-order rejection is
+established by source inspection of `crypto/ecdh`/`curve25519.X25519`, not by a
+negative test in this repository. HPKE's non-canonical and twist acceptance is
+inherited from `crypto/ecdh` and is likewise not separately exercised.
 
 ## Private-key serialization
 

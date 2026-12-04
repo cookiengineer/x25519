@@ -99,6 +99,13 @@ make fuzz
 `FuzzX25519` compares the reference ladder with `crypto/ecdh` for arbitrary
 32-byte scalars and points and checks for panics or error mismatches.
 
+The RFC 7748 1,000,000-iteration vector is opt-in because the `math/big`
+reference ladder is deliberately slow:
+
+```bash
+X25519_SLOW=1 go test -v ./attacks/math -run TestX25519_MATH_009_IteratedMillion
+```
+
 ## Timing
 
 ```bash
@@ -142,6 +149,7 @@ For real assurance, use:
 3. Run `make docs` and `make audit`.
 
 `TestAttackCatalogCoverage` uses `go/parser` to verify that every non-documented
-catalog entry has a test and every test ID appears in the catalog. It also
-checks that each `e2e-tests` file name maps back to its catalog ID and that
-every e2e catalog entry points at the expected `<layer>_<number>_test.go` file.
+catalog entry has a test, that the referenced test's doc comment contains the
+catalog ID, and that every test ID appears in the catalog. It also checks that
+each `e2e-tests` file name maps back to its catalog ID and that every e2e
+catalog entry points at the expected `<layer>_<number>_test.go` file.
