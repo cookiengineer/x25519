@@ -158,10 +158,26 @@ transcript and domain separation entirely. See `X25519-PROTO-015` and
 
 ## Faults
 
-A faulted zero-check can re-enable low-order-point attacks. Scalar faults can
-also leak scalar bits through correct/faulty output pairs. Real fault attacks
-require physical access or a compromised execution environment; the repository
-models the information flow. See `X25519-FAULT-001` and `X25519-FAULT-002`.
+A faulted zero-check can re-enable low-order-point attacks. A faulted clamp can
+expose small-subgroup residues, and scalar faults can leak scalar bits through
+safe-error or correct/faulty output pairs. Real fault attacks require physical
+access or a compromised execution environment; the repository models the
+information flow. See `X25519-FAULT-001` through `X25519-FAULT-004`.
+
+## Key management and type confusion
+
+A registry that records revocation but keeps accepting historical keys defeats
+rotation. A 32-byte Ed25519 public key is silently valid as an X25519 public
+key unless the protocol binds the key type. Different validation policies also
+make implementations fingerprintable. See `X25519-PROTO-020`,
+`X25519-IMPL-017` and `X25519-IMPL-018`.
+
+## Harvest now, decrypt later
+
+Recorded classical-only X25519 traffic can be decrypted by a future quantum
+attacker. Hybrid KEMs such as MLKEM768-X25519 are the mitigation. The
+`X25519-PROTO-021` scenario simulates the future break; it is not a present-day
+cryptanalytic result.
 
 ## Standard Go stacks
 

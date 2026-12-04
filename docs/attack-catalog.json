@@ -871,7 +871,7 @@
       ],
       "attack": "Record per-bit timings of a ladder whose work depends on the scalar bit; average repeats and classify each bit.",
       "expected": "The full 8-bit toy scalar is recovered.",
-      "test": "TestE2E_TIMING_001_LeakyLadderBitRecovery",
+      "test": "TestE2E_SIDE_001_LeakyLadderBitRecovery",
       "mitigation": [
         "Use a constant-time conditional swap and constant-time field arithmetic."
       ],
@@ -893,7 +893,7 @@
       ],
       "attack": "Measure total scalar-multiplication time and classify the Hamming weight of the secret.",
       "expected": "The candidate key space shrinks from 256 to C(8,w); for weight 4 that is 70 keys.",
-      "test": "TestE2E_TIMING_002_HammingWeightLeak",
+      "test": "TestE2E_SIDE_002_HammingWeightLeak",
       "mitigation": [
         "Use a fixed operation sequence, blinding, and constant-time arithmetic."
       ],
@@ -915,7 +915,7 @@
       ],
       "attack": "Recover each nibble from per-lookup timing of a 16-entry table; the reproducible test uses the deterministic window-table duration model with noise.",
       "expected": "The full 16-bit toy secret is recovered from noisy per-nibble timings.",
-      "test": "TestE2E_TIMING_003_WindowTableLookup",
+      "test": "TestE2E_SIDE_003_WindowTableLookup",
       "mitigation": [
         "Avoid secret table indices; use constant-time selection or a fixed-window comb with masked loads."
       ],
@@ -937,7 +937,7 @@
       ],
       "attack": "Query one-hot inputs and test whether each query is slower than the zero input.",
       "expected": "The full 8-bit toy secret is recovered despite Gaussian and uniform noise.",
-      "test": "TestE2E_TIMING_004_ChosenInputRecovery",
+      "test": "TestE2E_SIDE_004_ChosenInputRecovery",
       "mitigation": [
         "Remove input-dependent secret branches and use constant-time execution."
       ],
@@ -959,7 +959,7 @@
       ],
       "attack": "Apply the same per-bit timing analysis to a constant-work ladder.",
       "expected": "The timing spread is small and the bit-recovery attack has no signal.",
-      "test": "TestE2E_TIMING_005_ConstantTimeControl",
+      "test": "TestE2E_SIDE_005_ConstantTimeControl",
       "mitigation": [
         "Keep the operation sequence and memory access pattern secret-independent."
       ],
@@ -980,7 +980,7 @@
       ],
       "attack": "Compare a fixed X25519 private key with a pool of random private keys using Welch t, p-value, effect size and bootstrap CI.",
       "expected": "Diagnostic only. A significant result would be a finding; a non-significant result does not prove constant-time behavior.",
-      "test": "TestE2E_TIMING_006_CryptoECDHDudect",
+      "test": "TestE2E_SIDE_006_CryptoECDHDudect",
       "mitigation": [
         "Use constant-time implementations and review the compiled code; use dudect/ctgrind for assurance."
       ],
@@ -1002,7 +1002,7 @@
       ],
       "attack": "Run A/A and A/B trials through the statistical harness.",
       "expected": "A/A false positives stay near the nominal rate and a known mean shift is detected reliably.",
-      "test": "TestE2E_TIMING_007_HarnessValidation",
+      "test": "TestE2E_SIDE_007_HarnessValidation",
       "mitigation": [
         "Validate any side-channel harness before trusting its results."
       ],
@@ -1282,7 +1282,7 @@
       ],
       "attack": "Attempt discrete-log or brute-force recovery of the clamped scalar.",
       "expected": "The subgroup is about 2^253 and Pollard rho is about 2^126; the clamped scalar space is 2^251.",
-      "test": "TestE2E_LIMIT_001_PrimitiveBreakInfeasible",
+      "test": "TestE2E_MATH_014_PrimitiveBreakInfeasible",
       "mitigation": [
         "None needed for the primitive; migrate to hybrids for quantum resistance"
       ],
@@ -1303,7 +1303,7 @@
       ],
       "attack": "Try to supply a point from an unrelated curve.",
       "expected": "Every x-coordinate is on Curve25519 or its quadratic twist, and the twist is twist-safe.",
-      "test": "TestE2E_LIMIT_002_XOnlyInvalidCurve",
+      "test": "TestE2E_MATH_015_XOnlyInvalidCurve",
       "mitigation": [
         "Use x-only X25519 or validate full points"
       ],
@@ -1325,7 +1325,7 @@
       ],
       "attack": "Use an order-8 point to recover the scalar residue.",
       "expected": "The x-coordinate identifies k modulo 8 only up to sign; the candidate set has at most four entries and cannot recover the full key.",
-      "test": "TestE2E_LIMIT_003_LowOrderLeakBound",
+      "test": "TestE2E_MATH_016_LowOrderLeakBound",
       "mitigation": [
         "Always clamp the scalar"
       ],
@@ -1336,19 +1336,19 @@
     },
     {
       "id": "X25519-SIDE-008",
-      "title": "Real cache-line attack on table-based implementations",
+      "title": "Cache-line attack model on table-based implementations",
       "layer": "timing",
-      "status": "documented",
+      "status": "demonstrated",
       "severity": "medium",
       "tier": 2,
       "preconditions": [
         "secret-indexed table",
         "co-resident cache attacker",
-        "hardware access"
+        "cache observation model; real hardware access for a physical attack"
       ],
-      "attack": "Use Prime+Probe, Flush+Reload, or a similar cache primitive to recover table indices.",
-      "expected": "The same nibble information as X25519-SIDE-003; a pure-Go unit test cannot reproduce real cache eviction reliably.",
-      "test": "",
+      "attack": "Model a line-aligned secret-indexed table and Prime+Probe-style hit/miss timing; recover the secret cache line.",
+      "expected": "The secret cache line is recovered from noisy observations. This is a model; real eviction-set attacks require hardware support.",
+      "test": "TestE2E_SIDE_008_CacheLineProbe",
       "mitigation": [
         "Avoid secret table indices",
         "Use constant-time selection",
@@ -1357,6 +1357,143 @@
       "references": [
         "Genkin et al. 2017",
         "Bernstein 2005 cache-timing"
+      ]
+    },
+    {
+      "id": "X25519-FAULT-003",
+      "title": "Faulted scalar clamp exposes small-subgroup residues",
+      "layer": "fault",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "attacker can skip the clamp step",
+        "unclamped scalar",
+        "attacker can choose the peer point"
+      ],
+      "attack": "Use an order-8 point after bypassing the clamp; recover the scalar residue modulo 8.",
+      "expected": "The clamped path returns zero; the faulted path exposes x-only candidate classes.",
+      "test": "TestE2E_FAULT_003_ClampBypass",
+      "mitigation": [
+        "Protect the clamp step with fault detection",
+        "Use a constant-time implementation with redundant checks"
+      ],
+      "references": [
+        "RFC 7748 \u00a75",
+        "SafeCurves small-subgroup attacks"
+      ]
+    },
+    {
+      "id": "X25519-FAULT-004",
+      "title": "Safe-error oracle recovers scalar bits",
+      "layer": "fault",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "attacker can fault conditional operations",
+        "dummy operations are used for zero bits"
+      ],
+      "attack": "Inject a fault into each conditional operation; masked faults indicate zero bits and observable faults indicate one bits.",
+      "expected": "The full toy secret byte is recovered.",
+      "test": "TestE2E_FAULT_004_SafeError",
+      "mitigation": [
+        "Avoid secret-dependent dummy operations",
+        "Use balanced, constant-time code and fault detection"
+      ],
+      "references": [
+        "Safe-error attacks",
+        "Fault analysis literature"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-020",
+      "title": "Key rotation/revocation failure accepts historical keys",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "registry records revocation but lookup ignores it",
+        "historical keys retained"
+      ],
+      "attack": "Continue using a revoked old key after rotation.",
+      "expected": "The old key is still accepted.",
+      "test": "TestE2E_PROTO_020_KeyRotationFailure",
+      "mitigation": [
+        "Make revocation authoritative in the lookup path",
+        "Remove historical keys",
+        "Add rotation regression tests"
+      ],
+      "references": [
+        "Key management best practices"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-021",
+      "title": "Harvest-now-decrypt-later against classical-only traffic",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "recorded X25519 traffic",
+        "future quantum attacker"
+      ],
+      "attack": "Record traffic now; a future quantum computer recovers the ephemeral private key and decrypts it.",
+      "expected": "Classical-only traffic is decryptable after the simulated future break; hybrid KEMs are the mitigation.",
+      "test": "TestE2E_PROTO_021_HarvestNowDecryptLater",
+      "mitigation": [
+        "Deploy hybrid post-quantum KEMs",
+        "Avoid long-lived classical-only confidentiality"
+      ],
+      "references": [
+        "NIST post-quantum migration",
+        "X-Wing draft"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-017",
+      "title": "Error behavior fingerprints X25519 implementations",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "low",
+      "tier": 2,
+      "preconditions": [
+        "attacker can send twist/non-canonical/low-order inputs and observe acceptance"
+      ],
+      "attack": "Probe the implementation with edge-case keys and classify its validation policy.",
+      "expected": "A stable fingerprint distinguishes strict, twist-accepting, non-canonical-accepting and low-order-accepting implementations.",
+      "test": "TestE2E_IMPL_017_ErrorOracleFingerprinting",
+      "mitigation": [
+        "Use a consistent validation policy",
+        "Avoid leaking implementation-specific errors"
+      ],
+      "references": [
+        "RFC 7748 \u00a77",
+        "Wycheproof edge cases"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-018",
+      "title": "Key-type confusion accepts Ed25519 bytes as X25519",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "32-byte key material crosses protocol or API boundaries",
+        "key type is not bound"
+      ],
+      "attack": "Use a 32-byte Ed25519 public key as an X25519 public key.",
+      "expected": "The API accepts it and performs X25519, silently confusing the key type.",
+      "test": "TestE2E_IMPL_018_KeyTypeConfusion",
+      "mitigation": [
+        "Bind key type and algorithm in certificates, wire formats and KDF context"
+      ],
+      "references": [
+        "XEdDSA",
+        "Key type confusion literature"
       ]
     }
   ]

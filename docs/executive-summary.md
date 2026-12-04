@@ -1,7 +1,7 @@
 # Executive summary
 
-This audit exercises X25519 at three layers: the primitive, Go
-implementations, and key-exchange protocols.
+This audit exercises X25519 at four layers: the primitive, Go
+implementations, key-exchange protocols, and timing/fault side channels.
 
 ## Bottom line
 
@@ -41,11 +41,16 @@ The real failures found by the scenarios are:
 7. **Weak randomness.** A 12-bit ephemeral seed was brute-forced to recover the
    session key. Fork/snapshot RNG reuse repeated keys and allowed replay of
    recorded traffic.
-8. **Faults.** A faulted zero-check accepted a low-order key, and a toy
-   correct/faulty output pair recovered a small scalar.
+8. **Faults.** A faulted zero-check accepted a low-order key; a faulted clamp
+   exposed small-subgroup residues; safe-error and correct/faulty output pairs
+   recovered scalar bits.
 9. **Downgrade and replay.** Stripping the post-quantum component, negotiating
    a raw shared-secret mode, replaying key shares, or omitting key confirmation
    all produced practical session-key or identity failures.
+10. **Key management and type confusion.** Revoked historical keys remained
+    valid, Ed25519 bytes were accepted as X25519, and validation errors
+    fingerprinted the implementation. Harvest-now-decrypt-later showed why
+    classical-only traffic is not future-proof.
 
 ## What is not claimed
 
@@ -67,4 +72,10 @@ The real failures found by the scenarios are:
 - Do not use the same key for Ed25519 signatures and X25519 DH unless you use a
   construction designed for it, such as XEdDSA.
 - If you build a hybrid, use a standard combiner such as X-Wing
-  (`MLKEM768-X25519`), not an ad-hoc XOR or X25519-only combiner.
+  (`MLKEM768-X25519`), not an ad-hoc XOR or X25519-only combiner, and do not
+  allow silent classical fallback.
+- Use a CSPRNG, detect fork/snapshot RNG reuse, and avoid weak
+  passphrase-derived private keys.
+- Bind key type and algorithm in identities and wire formats; make revocation
+  authoritative in the lookup path.
+- Use fault detection where physical fault injection is in scope.

@@ -23,9 +23,13 @@ The scenarios in this repository consider these adversaries:
 5. **RNG failure.** Causes repeated or predictable ephemeral keys.
 6. **Protocol confusion.** Exploits missing identity, role, direction or
    transcript binding.
-7. **Local implementation attacker.** Observes timing, branches or memory
-   access patterns, or induces faults. These are modelled only at the toy
+7. **Local implementation attacker.** Observes timing, branches, table or
+   cache-line access patterns, or induces faults. These are modelled at the toy
    level in this repository.
+8. **Weak secret or key-management error.** Guesses a weak passphrase-derived
+   key, exploits a stale/revoked key, or crosses key-type boundaries.
+9. **Future quantum attacker.** Breaks classical-only recorded traffic; the
+   harvest-now scenario is simulated.
 
 ## Assumptions
 
@@ -44,6 +48,12 @@ The scenarios in this repository consider these adversaries:
   the MLKEM768-X25519 hybrid.
 - Low-order, non-canonical, equivalent-key, MITM, KCI, UKS, reflection,
   transcript-reuse and hybrid-combiner attacks.
+- Weak-RNG, fork/snapshot reuse, weak-passphrase and key-rotation/revocation
+  failures.
+- Timing, branch, table-lookup and cache-line models, plus toy fault and
+  safe-error attacks.
+- Key-type confusion, validation-error fingerprinting and
+  harvest-now-decrypt-later simulations.
 
 ## Out of scope
 
@@ -52,5 +62,6 @@ The scenarios in this repository consider these adversaries:
 - TLS/SSH/WireGuard/Signal protocol implementations beyond integration
   regressions.
 - Compromise of the build toolchain or test environment.
-- Quantum cryptanalysis. X25519 is not post-quantum; hybrids are discussed
+- Real quantum cryptanalysis. X25519 is not post-quantum; the
+  harvest-now-decrypt-later scenario is a simulation, and hybrids are discussed
   separately.

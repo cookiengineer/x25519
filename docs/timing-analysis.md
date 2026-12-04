@@ -22,9 +22,10 @@ Timing leakage can be observed at several levels:
   from cache state (Prime+Probe, Flush+Reload) or per-lookup timing. The window
   table scenario models the resulting leakage.
 
-The repository does not implement real cache-eviction attacks; it models the
-information that such an attack exposes and provides a statistical harness for
-recovering it.
+The repository does not implement real hardware cache-eviction attacks. It
+models the information that such an attack exposes: `X25519-SIDE-003` covers a
+per-lookup table model and `X25519-SIDE-008` covers a line-aligned Prime+Probe
+timing model.
 
 ## Harness
 
@@ -86,7 +87,8 @@ recovers each nibble by comparing the per-lookup timing against the table cost
 model.
 
 This models cache/table leakage. A real cache attack would use eviction sets and
-a cache-timing primitive, but the information recovered is the same.
+a cache-timing primitive; the line-aligned `X25519-SIDE-008` model covers that
+observation pattern, and the information recovered is the same.
 
 ### X25519-SIDE-004 — chosen-input recovery
 
@@ -128,7 +130,7 @@ make timing-ecdh
 Strict local mode:
 
 ```bash
-X25519_TIMING=1 X25519_TIMING_STRICT=1 go test -v ./e2e-tests/... -run TestE2E_TIMING
+X25519_TIMING=1 X25519_TIMING_STRICT=1 go test -v ./e2e-tests/... -run TestE2E_SIDE
 ```
 
 ### X25519-SIDE-007 — harness validation
@@ -141,6 +143,17 @@ The harness is itself tested with:
 The A/A false-positive rate must stay low, and the A/B detection rate must be
 high. This catches broken statistics before they are used to make claims about
 a cryptographic implementation.
+
+### X25519-SIDE-008 — cache-line model
+
+`lab.CacheLineProbeTrace` models a line-aligned secret-indexed table and a
+Prime+Probe observation: the line used by the secret access is a cache hit and
+the other lines are misses. The e2e test adds timing noise and recovers the
+secret cache line.
+
+This is not a hardware cache attack. It models the information that a real
+Prime+Probe/Flush+Reload attack exposes. Reproducing actual eviction-set
+behavior requires hardware-specific tooling outside a pure-Go unit test.
 
 ## Interpreting results
 

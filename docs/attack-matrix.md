@@ -44,13 +44,13 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `X25519-PROTO-011` | 1 | protocol | demonstrated | medium | Ed25519/X25519 key reuse and sign-bit aliasing | `TestX25519_PROTO_011_KeyReuse` |
 | `X25519-PROTO-012` | 1 | protocol | mitigated | info | HPKE base mode low-order recipient | `TestX25519_PROTO_012_HPKEBaseLowOrder` |
 | `X25519-PROTO-013` | 1 | protocol | mitigated | info | Signed ephemeral ECDH mitigates MITM, KCI and UKS | `TestX25519_PROTO_013_SignedECDHMitigation` |
-| `X25519-SIDE-001` | 2 | timing | demonstrated | medium | Per-step variable-time ladder leaks scalar bits | `TestE2E_TIMING_001_LeakyLadderBitRecovery` |
-| `X25519-SIDE-002` | 2 | timing | demonstrated | medium | Total-time Hamming-weight leak reduces the key space | `TestE2E_TIMING_002_HammingWeightLeak` |
-| `X25519-SIDE-003` | 2 | timing | demonstrated | medium | Secret-indexed window table leaks nibbles | `TestE2E_TIMING_003_WindowTableLookup` |
-| `X25519-SIDE-004` | 2 | timing | demonstrated | high | Chosen-input timing oracle recovers the scalar | `TestE2E_TIMING_004_ChosenInputRecovery` |
-| `X25519-SIDE-005` | 2 | timing | mitigated | info | Constant-time ladder negative control | `TestE2E_TIMING_005_ConstantTimeControl` |
-| `X25519-SIDE-006` | 2 | timing | documented | info | Dudect-style measurement of crypto/ecdh X25519 | `TestE2E_TIMING_006_CryptoECDHDudect` |
-| `X25519-SIDE-007` | 2 | timing | proven | info | Timing harness validation | `TestE2E_TIMING_007_HarnessValidation` |
+| `X25519-SIDE-001` | 2 | timing | demonstrated | medium | Per-step variable-time ladder leaks scalar bits | `TestE2E_SIDE_001_LeakyLadderBitRecovery` |
+| `X25519-SIDE-002` | 2 | timing | demonstrated | medium | Total-time Hamming-weight leak reduces the key space | `TestE2E_SIDE_002_HammingWeightLeak` |
+| `X25519-SIDE-003` | 2 | timing | demonstrated | medium | Secret-indexed window table leaks nibbles | `TestE2E_SIDE_003_WindowTableLookup` |
+| `X25519-SIDE-004` | 2 | timing | demonstrated | high | Chosen-input timing oracle recovers the scalar | `TestE2E_SIDE_004_ChosenInputRecovery` |
+| `X25519-SIDE-005` | 2 | timing | mitigated | info | Constant-time ladder negative control | `TestE2E_SIDE_005_ConstantTimeControl` |
+| `X25519-SIDE-006` | 2 | timing | documented | info | Dudect-style measurement of crypto/ecdh X25519 | `TestE2E_SIDE_006_CryptoECDHDudect` |
+| `X25519-SIDE-007` | 2 | timing | proven | info | Timing harness validation | `TestE2E_SIDE_007_HarnessValidation` |
 | `X25519-RNG-001` | 1 | randomness | demonstrated | critical | Weak ephemeral RNG allows full session-key recovery | `TestE2E_RNG_001_WeakEphemeralRNG` |
 | `X25519-RNG-002` | 1 | randomness | demonstrated | high | Fork or snapshot RNG reuse repeats session keys | `TestE2E_RNG_002_ForkSnapshotReuse` |
 | `X25519-FAULT-001` | 2 | fault | demonstrated | high | Faulted zero-check re-enables low-order attacks | `TestE2E_FAULT_001_ZeroCheckBypass` |
@@ -62,7 +62,13 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `X25519-PROTO-019` | 2 | protocol | demonstrated | high | Raw shared-secret downgrade removes transcript separation | `TestE2E_PROTO_019_RawSharedSecretDowngrade` |
 | `X25519-IMPL-015` | 2 | implementation | demonstrated | high | Generic invalid-curve fallback recovers a scalar | `TestE2E_IMPL_015_GenericInvalidCurve` |
 | `X25519-IMPL-016` | 2 | implementation | demonstrated | high | Weak passphrase-derived private key | `TestE2E_IMPL_016_WeakPassphrase` |
-| `X25519-MATH-014` | 1 | math | proven | info | No feasible classical primitive break | `TestE2E_LIMIT_001_PrimitiveBreakInfeasible` |
-| `X25519-MATH-015` | 1 | math | proven | info | x-only invalid-curve attack is limited to the twist | `TestE2E_LIMIT_002_XOnlyInvalidCurve` |
-| `X25519-MATH-016` | 1 | math | proven | low | Low-order x-only leak is bounded | `TestE2E_LIMIT_003_LowOrderLeakBound` |
-| `X25519-SIDE-008` | 2 | timing | documented | medium | Real cache-line attack on table-based implementations | `—` |
+| `X25519-MATH-014` | 1 | math | proven | info | No feasible classical primitive break | `TestE2E_MATH_014_PrimitiveBreakInfeasible` |
+| `X25519-MATH-015` | 1 | math | proven | info | x-only invalid-curve attack is limited to the twist | `TestE2E_MATH_015_XOnlyInvalidCurve` |
+| `X25519-MATH-016` | 1 | math | proven | low | Low-order x-only leak is bounded | `TestE2E_MATH_016_LowOrderLeakBound` |
+| `X25519-SIDE-008` | 2 | timing | demonstrated | medium | Cache-line attack model on table-based implementations | `TestE2E_SIDE_008_CacheLineProbe` |
+| `X25519-FAULT-003` | 2 | fault | demonstrated | high | Faulted scalar clamp exposes small-subgroup residues | `TestE2E_FAULT_003_ClampBypass` |
+| `X25519-FAULT-004` | 2 | fault | demonstrated | medium | Safe-error oracle recovers scalar bits | `TestE2E_FAULT_004_SafeError` |
+| `X25519-PROTO-020` | 2 | protocol | demonstrated | high | Key rotation/revocation failure accepts historical keys | `TestE2E_PROTO_020_KeyRotationFailure` |
+| `X25519-PROTO-021` | 2 | protocol | demonstrated | high | Harvest-now-decrypt-later against classical-only traffic | `TestE2E_PROTO_021_HarvestNowDecryptLater` |
+| `X25519-IMPL-017` | 2 | implementation | demonstrated | low | Error behavior fingerprints X25519 implementations | `TestE2E_IMPL_017_ErrorOracleFingerprinting` |
+| `X25519-IMPL-018` | 2 | implementation | demonstrated | medium | Key-type confusion accepts Ed25519 bytes as X25519 | `TestE2E_IMPL_018_KeyTypeConfusion` |

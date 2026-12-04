@@ -12,8 +12,9 @@ Each catalog entry has a status:
 - **mitigated** — a runnable negative test shows that a safe implementation
   rejects the attack. Example: `crypto/ecdh` rejects low-order points, HPKE
   rejects low-order hybrid components.
-- **documented** — a literature-only scenario, or a scenario whose impact is
-  covered by another test. These are marked so the report does not overclaim.
+- **documented** — a literature-only, diagnostic-only, or hardware-dependent
+  scenario, or one whose impact is covered by another test. These are marked so
+  the report does not overclaim.
 
 ## Reproducibility
 
@@ -77,11 +78,15 @@ includes:
 - protocol attacks: MITM, KCI, UKS, reflection, key-share replay, missing key
   confirmation, raw-secret downgrade, hybrid downgrade,
 - implementation attacks: low-order keys, non-canonical blocklists, equivalent
-  keys, weak passphrases, generic invalid-curve fallback,
+  keys, weak passphrases, generic invalid-curve fallback, key-type confusion
+  and validation fingerprinting,
 - randomness attacks: weak ephemeral seeds and fork/snapshot reuse,
-- fault attacks: zero-check bypass and toy scalar fault recovery,
+- fault attacks: zero-check bypass, faulted clamp, safe-error and toy scalar
+  fault recovery,
 - timing attacks: ladder bits, Hamming weight, table lookup, chosen input,
-  constant-time control, `crypto/ecdh` diagnostic, harness validation,
+  constant-time control, cache-line model, `crypto/ecdh` diagnostic, harness
+  validation,
+- key management: rotation/revocation failure and harvest-now-decrypt-later,
 - limit tests: primitive break infeasibility, x-only invalid-curve limit, and
   the bounded low-order leak.
 
@@ -97,7 +102,7 @@ make fuzz
 ## Timing
 
 ```bash
-make timing-fast    # deterministic attack models and lab scenarios
+make timing-fast    # fast timing attack scenarios, no crypto/ecdh
 make timing         # all timing scenarios, including crypto/ecdh
 make timing-ecdh    # only the crypto/ecdh dudect-style diagnostic
 make timing-strict  # local |Welch t| > 10 failure threshold
@@ -116,7 +121,8 @@ The e2e scenarios cover:
 - `X25519-SIDE-004` — noisy chosen-input scalar recovery,
 - `X25519-SIDE-005` — constant-time negative control,
 - `X25519-SIDE-006` — `crypto/ecdh` dudect-style diagnostic,
-- `X25519-SIDE-007` — harness A/A and A/B validation.
+- `X25519-SIDE-007` — harness A/A and A/B validation,
+- `X25519-SIDE-008` — Prime+Probe-style cache-line model.
 
 The simulated scenarios are deterministic. The real `crypto/ecdh` measurement
 is opt-in and non-failing by default. See
@@ -136,4 +142,6 @@ For real assurance, use:
 3. Run `make docs` and `make audit`.
 
 `TestAttackCatalogCoverage` uses `go/parser` to verify that every non-documented
-catalog entry has a test and every test ID appears in the catalog.
+catalog entry has a test and every test ID appears in the catalog. It also
+checks that each `e2e-tests` file name maps back to its catalog ID and that
+every e2e catalog entry points at the expected `<layer>_<number>_test.go` file.

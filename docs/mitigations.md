@@ -23,6 +23,9 @@
   a generic short-Weierstrass API without validation.
 - Do not use a public key byte string as a unique identity without binding the
   original encoding and key type.
+- Bind the key type and algorithm in certificates, wire formats and KDF context.
+- Make revocation authoritative in the lookup path; do not retain accepted
+  historical keys after rotation.
 
 ## Protocol design
 
