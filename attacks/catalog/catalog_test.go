@@ -28,7 +28,7 @@ type attack struct {
 	Test     string `json:"test"`
 }
 
-var idRE = regexp.MustCompile(`X25519-[A-Z]+-[0-9]{3}`)
+var idRE = regexp.MustCompile(`(X25519|P256)-[A-Z]+-[0-9]{3}`)
 var e2eTestRE = regexp.MustCompile(`^TestE2E_([A-Z]+)_([0-9]{3})_`)
 var e2eFileRE = regexp.MustCompile(`^(proto|impl|rng|fault|math|timing)_([0-9]{3})_test\.go$`)
 

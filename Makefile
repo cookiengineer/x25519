@@ -1,6 +1,6 @@
 GO ?= go
 
-.PHONY: all audit test test-short test-race vet e2e fuzz cover docs timing timing-fast timing-strict timing-ecdh clean
+.PHONY: all audit test test-short test-race vet e2e fuzz fuzz-p256 cover docs timing timing-fast timing-strict timing-ecdh clean
 
 all: audit
 
@@ -23,6 +23,9 @@ e2e:
 
 fuzz:
 	$(GO) test -run=^$$ -fuzz=FuzzX25519 -fuzztime=30s ./attacks/math
+
+fuzz-p256:
+	$(GO) test -run=^$$ -fuzz=FuzzP256ScalarMult -fuzztime=30s ./attacks/math
 
 cover:
 	$(GO) test -coverpkg=./... -coverprofile=coverage.out ./...

@@ -207,6 +207,14 @@ type InvalidCurveLeak struct {
 	Residue int
 }
 
+// InvalidCurveTarget is one smooth-order curve used by the toy invalid-curve
+// attack. B is the curve coefficient and Order is the order of the point sent
+// to the victim.
+type InvalidCurveTarget struct {
+	B     int64
+	Order int
+}
+
 // InvalidCurveAttack recovers a small secret scalar by sending points from
 // curves with smooth orders that share the same a coefficient. The toy field
 // is p=97 and the toy curve is y^2 = x^3 + x + b.
@@ -215,30 +223,42 @@ type InvalidCurveLeak struct {
 // secret below that bound the value is exact; larger secrets are only recovered
 // modulo 2730.
 func InvalidCurveAttack(secret *big.Int) (*big.Int, []InvalidCurveLeak, error) {
-	if secret == nil {
-		return nil, nil, errors.New("lab: nil secret")
+	return invalidCurveAttack(secret, big.NewInt(97), big.NewInt(1), []InvalidCurveTarget{
+		{B: 7, Order: 3},
+		{B: 11, Order: 5},
+		{B: 11, Order: 7},
+		{B: 2, Order: 13},
+		{B: 2, Order: 2},
+	})
+}
+
+// P256StyleInvalidCurveAttack models the same attack with a=-3, matching
+// P-256's curve coefficient, over the toy field p=97. The targets recover the
+// secret modulo 3*5*7*11*13*17 = 255255.
+func P256StyleInvalidCurveAttack(secret *big.Int) (*big.Int, []InvalidCurveLeak, error) {
+	return invalidCurveAttack(secret, big.NewInt(97), big.NewInt(94), []InvalidCurveTarget{
+		{B: 29, Order: 3},
+		{B: 29, Order: 5},
+		{B: 29, Order: 7},
+		{B: 9, Order: 11},
+		{B: 47, Order: 13},
+		{B: 11, Order: 17},
+	})
+}
+
+func invalidCurveAttack(secret, p, a *big.Int, attacks []InvalidCurveTarget) (*big.Int, []InvalidCurveLeak, error) {
+	if secret == nil || p == nil || a == nil {
+		return nil, nil, errors.New("lab: nil input")
 	}
 	if secret.Sign() < 0 {
 		return nil, nil, errors.New("lab: negative secret")
-	}
-	p := big.NewInt(97)
-	a := big.NewInt(1)
-	attacks := []struct {
-		B     int64
-		Order int
-	}{
-		{7, 3},
-		{11, 5},
-		{11, 7},
-		{2, 13},
-		{2, 2},
 	}
 
 	var leaks []InvalidCurveLeak
 	moduli := make([]int, 0, len(attacks))
 	residues := make([]int, 0, len(attacks))
 	for _, attack := range attacks {
-		c := NewWCurve(97, 1, attack.B)
+		c := NewWCurve(p.Int64(), a.Int64(), attack.B)
 		point, err := c.FindPointOfOrder(attack.Order)
 		if err != nil {
 			return nil, nil, err
