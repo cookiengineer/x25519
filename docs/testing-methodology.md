@@ -36,11 +36,17 @@ Each catalog entry has a status:
 - `crypto/ecdh.P256` invalid-point rejection,
 - P-256 ECDSA sign/verify integration,
 - ECDSA nonce reuse and small-nonce recovery,
+- partial-nonce HNP recovery with LLL over three signatures,
 - invalid-curve attack with \(a=-3\),
-- P-256 MITM and signature malleability.
+- P-256 MITM and signature malleability,
+- opt-in real `crypto/ecdh.P256` key-pool and Hamming-weight timing diagnostics,
+- opt-in real `crypto/ecdsa` deterministic-signing timing diagnostic.
 
-These tests use the `P256-*` catalog IDs. They verify implementation and
-protocol attacks; they do not claim a cryptanalytic break of P-256.
+These tests use the `P256-*` catalog IDs. They verify implementation, protocol,
+and side-channel scenarios; they do not claim a cryptanalytic break of P-256.
+The HNP scenario requires leaked or biased nonce bits. The real timing
+diagnostics are opt-in (`P256_TIMING=1`) and returned negative results in the
+local environment.
 
 ### Mathematical tests (`attacks/math`)
 

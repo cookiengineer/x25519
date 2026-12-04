@@ -158,6 +158,46 @@ This is not a hardware cache attack. It models the information that a real
 Prime+Probe/Flush+Reload attack exposes. Reproducing actual eviction-set
 behavior requires hardware-specific tooling outside a pure-Go unit test.
 
+### P256-SIDE-001 — `crypto/ecdh.P256` key-pool diagnostic
+
+`TestP256ECDHTiming` compares two disjoint pools of 64 P-256 private keys while
+keeping the peer public key fixed. Using two pools keeps cache behavior
+comparable; a fixed key versus a pool mostly measures cache reuse rather than
+key-dependent timing.
+
+### P256-SIDE-002 — `crypto/ecdh.P256` Hamming-weight diagnostic
+
+`TestP256ECDHWeightTiming` compares low-Hamming-weight and high-Hamming-weight
+P-256 private scalars. It targets the classic double-and-add leakage model.
+
+### P256-SIDE-003 — `crypto/ecdsa` deterministic-signing diagnostic
+
+`TestP256ECDSATiming` compares two disjoint pools of 64 ECDSA private keys with
+RFC 6979 deterministic nonces (`Sign(nil, …)`). Deterministic nonces remove RNG
+noise from the measurement.
+
+All three P-256 diagnostics returned negative results in the local test
+environment: no significant key-pool, Hamming-weight, or signing-time
+difference was observed across the tested measurement and key seeds. This is
+evidence of no detected leak, not proof of constant-time behavior.
+
+The tests are opt-in:
+
+```bash
+make timing-p256          # report-only
+make timing-p256-strict   # fail if the t threshold is exceeded
+```
+
+They can also be run directly:
+
+```bash
+P256_TIMING=1 go test -v ./attacks/implementation -run 'TestP256ECDH|TestP256ECDSA'
+```
+
+`P256_TIMING_SEED`, `P256_TIMING_SAMPLES`, and `P256_TIMING_KEY_SEED` override
+the measurement schedule, sample count, and key pools for reproducibility.
+`P256_TIMING_STRICT=1` enables the failure threshold.
+
 ## Interpreting results
 
 - A large `|t|`, small p-value and large Cohen's d indicate a measurable timing
@@ -187,10 +227,12 @@ behavior requires hardware-specific tooling outside a pure-Go unit test.
 ## Reproduction
 
 ```bash
-make timing-fast    # fast attack scenarios, no crypto/ecdh measurement
-make timing         # all scenarios, including crypto/ecdh measurement
-make timing-ecdh    # only the crypto/ecdh diagnostic
-make timing-strict  # fail locally if the t threshold is exceeded
+make timing-fast         # fast attack scenarios, no crypto/ecdh measurement
+make timing              # all scenarios, including crypto/ecdh measurement
+make timing-ecdh         # only the crypto/ecdh X25519 diagnostic
+make timing-strict       # fail locally if the t threshold is exceeded
+make timing-p256         # real P-256 ECDH/ECDSA diagnostics
+make timing-p256-strict  # fail locally if the P-256 t threshold is exceeded
 ```
 
 The simulated scenarios are deterministic. The real wall-clock measurements

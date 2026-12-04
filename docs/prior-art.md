@@ -80,16 +80,14 @@ combiner. Go 1.27 exposes it through `crypto/hpke.MLKEM768X25519()`. A hybrid
 is only as good as its combiner; a combiner that ignores one component
 collapses the security level to that component.
 
-## P-256 and the 2026 advisory
+## P-256 history and nonce leakage
 
-The December 2026 NSA advisory de-emphasizes ECDH/ECDSA curves other than P-384
-and P-521, and all EdDSA, while recommending PQC. It does not publish a
-technical attack or claim that P-256 is broken. The relevant implementation
-history for P-256 is older and well understood: invalid-curve and invalid-point
-attacks when validation is missing, ECDSA nonce reuse/bias, fault attacks, and
-side channels. This repository's P-256 scenarios cover those classes and keep
-the advisory interpretation separate from the technical results; see
-[p256-analysis.md](p256-analysis.md).
+The relevant implementation history for P-256 is well understood: invalid-curve
+and invalid-point attacks when validation is missing, ECDSA nonce reuse and
+bias, fault attacks, and side channels. The checked-in partial-nonce HNP
+scenario extends the nonce history: with 128 known high bits and 128 unknown low
+bits, three signatures are enough to recover the key with LLL. Full-entropy
+nonces defeat the same solver. See [p256-analysis.md](p256-analysis.md).
 
 ## References
 

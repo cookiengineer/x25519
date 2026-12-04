@@ -59,6 +59,16 @@
 - L. Law, A. Menezes, M. Qu, J. Solinas, S. Vanstone. *An efficient protocol
   for authenticated key agreement*. Designs, Codes and Cryptography, 2003.
   (MQV and KCI background.)
+- A. K. Lenstra, H. W. Lenstra, L. Lovász. *Factoring polynomials with rational
+  coefficients*. Mathematische Annalen 261, 1982. (LLL.)
+- D. Boneh, R. Venkatesan. *Hardness of computing the most significant bits of
+  secret keys in Diffie-Hellman and related schemes*. CRYPTO 1996.
+- P. Q. Nguyen, I. E. Shparlinski. *The insecurity of the digital signature
+  algorithm with partially known nonces*. Journal of Cryptology 15, 2002.
+- J. Breitner, N. Heninger. *Biased Nonce Sense: Lattice Attacks against Weak
+  ECDSA Signatures in Cryptocurrencies*. IACR ePrint 2019/023.
+- O. Reparaz, J. Balasch, B. Gierlichs. *Dude, is my code constant time?*
+  DATE 2017. (dudect.)
 
 ## Policy and advisory material
 

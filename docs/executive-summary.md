@@ -12,10 +12,9 @@ handles its cofactor of 8 by scalar clamping and is twist-safe. There is no
 small, brute-forceable projection space analogous to the auxiliary-torsion data
 that broke SIKE/SIDH.
 
-The December 2026 NSA advisory de-emphasizes ECDH/ECDSA curves other than P-384
-and P-521, and all EdDSA, but it publishes no technical attack details. The
-audit treats it as a policy signal, not as a verified P-256/X25519/Ed25519
-break.
+The P-256 findings cover implementation misuse, nonce leakage, and real timing
+diagnostics. The partial-nonce HNP attack requires leaked nonce bits; it is not
+a break of the group.
 
 The real failures found by the scenarios are:
 
@@ -63,16 +62,26 @@ The real failures found by the scenarios are:
     valid points but does not remove the need to validate untrusted points.
 12. **P-256 ECDSA nonce failure.** Reusing an ECDSA nonce recovers the private
     key; a severely biased/small nonce space allows brute-force recovery from
-    one signature. Go's `crypto/ecdsa` uses randomized/hedged nonces.
+    one signature. Partial nonce leakage is stronger: with 128 known high bits
+    and 128 unknown low bits per nonce, three signatures recover the key via
+    the hidden-number problem and LLL. Go's `crypto/ecdsa` uses
+    randomized/hedged nonces.
 13. **P-256 signature malleability.** `(r, s)` and `(r, n-s)` both verify, so
     protocols must not treat signature bytes as unique identities.
+14. **P-256 timing diagnostics.** Real `crypto/ecdh.P256` key-pool and
+    Hamming-weight measurements, plus deterministic `crypto/ecdsa` signing,
+    showed no significant difference in the local environment. An earlier
+    fixed-key-versus-pool ECDSA design was rejected because it measured cache
+    reuse rather than key-dependent timing.
 
 ## What is not claimed
 
 - No new cryptanalysis of Curve25519 or P-256.
-- No claim that the December 2026 NSA advisory proves a 256-bit elliptic-curve
-  break. The advisory gives no attack details and explicitly says the recent SI
-  advances are not an immediate and widespread threat.
+- No claim that the partial-nonce HNP attack breaks P-256; it requires leaked or
+  biased nonce bits.
+- No timing attack against correct `crypto/ecdh.P256` or `crypto/ecdsa` was
+  found. The P-256 timing tests are negative diagnostics in the local
+  environment.
 - No recovery of a full X25519 private key from a low-order-point attack on a
   correctly clamped scalar. On an unclamped scalar, the x-only output leaks at
   most \(k \bmod 8\) up to sign (about two bits), not the whole key.
@@ -94,6 +103,8 @@ The real failures found by the scenarios are:
   allow silent classical fallback.
 - Use a CSPRNG, detect fork/snapshot RNG reuse, and avoid weak
   passphrase-derived private keys.
+- Use RFC 6979 deterministic or hedged ECDSA nonces; never expose, bias, or
+  truncate nonce bits.
 - Bind key type and algorithm in identities and wire formats; make revocation
   authoritative in the lookup path.
 - Use fault detection where physical fault injection is in scope.

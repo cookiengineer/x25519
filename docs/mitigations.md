@@ -48,6 +48,9 @@
 - Use P-256 ECDH only through a reviewed API that performs these checks.
 - For ECDSA, never reuse a nonce. Use RFC 6979 deterministic nonces or a
   hedged/randomized signer with a strong RNG.
+- Never expose, bias, or truncate nonce bits. Partial high-bit leakage is
+  enough for hidden-number-problem recovery from a few signatures; full-entropy
+  nonces defeat the LLL solver.
 - Enforce canonical low-`s` signatures if signature bytes are used as
   identities or replay tokens; otherwise `(r, s)` and `(r, n-s)` are both
   valid.

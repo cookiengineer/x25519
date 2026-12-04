@@ -86,3 +86,7 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `P256-IMPL-008` | 2 | implementation | demonstrated | high | Faulted ECDSA nonce recovers the P-256 private key | `TestP256_IMPL_008_FaultedNonce` |
 | `P256-PROTO-001` | 1 | protocol | demonstrated | high | Unauthenticated P-256 ECDH is vulnerable to MITM | `TestP256_PROTO_001_MITM` |
 | `P256-PROTO-002` | 1 | protocol | demonstrated | medium | ECDSA signature malleability on P-256 | `TestP256_PROTO_002_SignatureMalleability` |
+| `P256-IMPL-009` | 2 | implementation | demonstrated | high | Partial-nonce leakage recovers the P-256 private key | `TestP256PartialNonceHNP` |
+| `P256-SIDE-001` | 1 | timing | documented | info | P-256 ECDH key-pool timing diagnostic | `TestP256ECDHTiming` |
+| `P256-SIDE-002` | 1 | timing | documented | info | P-256 ECDH Hamming-weight timing diagnostic | `TestP256ECDHWeightTiming` |
+| `P256-SIDE-003` | 1 | timing | documented | info | P-256 ECDSA signing timing diagnostic | `TestP256ECDSATiming` |

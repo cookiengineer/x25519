@@ -1,6 +1,6 @@
 GO ?= go
 
-.PHONY: all audit test test-short test-race vet e2e fuzz fuzz-p256 cover docs timing timing-fast timing-strict timing-ecdh clean
+.PHONY: all audit test test-short test-race vet e2e fuzz fuzz-p256 cover docs timing timing-fast timing-strict timing-ecdh timing-p256 timing-p256-strict clean
 
 all: audit
 
@@ -45,6 +45,12 @@ timing-strict:
 
 timing-ecdh:
 	X25519_TIMING=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_SIDE_006'
+
+timing-p256:
+	P256_TIMING=1 $(GO) test -v ./attacks/implementation -run 'TestP256ECDHTiming|TestP256ECDHWeightTiming|TestP256ECDSATiming'
+
+timing-p256-strict:
+	P256_TIMING=1 P256_TIMING_STRICT=1 $(GO) test -v ./attacks/implementation -run 'TestP256ECDHTiming|TestP256ECDHWeightTiming|TestP256ECDSATiming'
 
 clean:
 	rm -f coverage.out

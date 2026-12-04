@@ -2464,3 +2464,129 @@ Both signatures verify, so byte-based replay or identity checks can be bypassed.
 - FIPS 186-5
 - BIP 62
 
+## P256-IMPL-009 — Partial-nonce leakage recovers the P-256 private key
+
+- **Layer:** implementation
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 2
+- **Test:** `TestP256PartialNonceHNP`
+
+**Preconditions**
+
+- ECDSA signature generation
+- nonce high bits leak or are predictable
+- enough signatures under the same key
+
+**Attack**
+
+Model full-width nonces with 128 known high bits and 128 unknown low bits; solve the hidden-number problem with LLL over three signatures and recover the private key.
+
+**Expected result**
+
+The private key and all nonces are recovered; full-entropy nonces defeat the same solver.
+
+**Mitigation**
+
+- Use RFC 6979 deterministic or hedged signing; never expose or bias the nonce; use a full-entropy CSPRNG.
+
+**References**
+
+- Boneh-Venkatesan 1996
+- Nguyen-Shparlinski 2002
+- Breitner-Heninger 2019
+- RFC 6979
+
+## P256-SIDE-001 — P-256 ECDH key-pool timing diagnostic
+
+- **Layer:** timing
+- **Status:** documented
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256ECDHTiming`
+
+**Preconditions**
+
+- local timing observation
+- crypto/ecdh.P256
+- comparable key pools
+
+**Attack**
+
+Compare crypto/ecdh.P256 ECDH timings across two disjoint private-key pools to look for key-dependent timing.
+
+**Expected result**
+
+No significant difference was observed across the tested seeds; this is a diagnostic and does not prove constant-time behavior.
+
+**Mitigation**
+
+- Use the standard constant-time API; re-run on the target hardware before drawing conclusions.
+
+**References**
+
+- dudect
+- Go crypto/ecdh
+
+## P256-SIDE-002 — P-256 ECDH Hamming-weight timing diagnostic
+
+- **Layer:** timing
+- **Status:** documented
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256ECDHWeightTiming`
+
+**Preconditions**
+
+- local timing observation
+- crypto/ecdh.P256
+- low- and high-weight scalars
+
+**Attack**
+
+Compare crypto/ecdh.P256 ECDH timings for low-Hamming-weight and high-Hamming-weight private scalars.
+
+**Expected result**
+
+No significant difference was observed across the tested seeds; this targets double-and-add leakage but does not prove constant-time behavior.
+
+**Mitigation**
+
+- Use constant-time scalar multiplication without secret-dependent branches or table indices.
+
+**References**
+
+- dudect
+- Go crypto/ecdh
+
+## P256-SIDE-003 — P-256 ECDSA signing timing diagnostic
+
+- **Layer:** timing
+- **Status:** documented
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256ECDSATiming`
+
+**Preconditions**
+
+- local timing observation
+- crypto/ecdsa
+- deterministic RFC 6979 signing
+
+**Attack**
+
+Compare deterministic crypto/ecdsa signing timings across two disjoint private-key pools.
+
+**Expected result**
+
+No significant difference was observed across the tested seeds; this is a diagnostic and does not prove constant-time behavior.
+
+**Mitigation**
+
+- Use the standard library and re-run the diagnostic on the target hardware; do not treat a single run as proof.
+
+**References**
+
+- RFC 6979
+- Go crypto/ecdsa
+

@@ -16,12 +16,9 @@ practical key-recovery attack against correctly implemented and correctly used
 X25519 or P-256. The interesting failures are in implementation APIs, key
 validation, nonce handling, and protocol composition.
 
-The December 2026 NSA advisory de-emphasizes ECDH/ECDSA curves other than P-384
-and P-521, and EdDSA, and recommends an accelerated PQC transition. It does not
-publish a technical break of any 256-bit curve. See
-[`docs/nsa-advisory-2026.md`](docs/nsa-advisory-2026.md) for a claim-by-claim
-verification and [`docs/p256-analysis.md`](docs/p256-analysis.md) for the P-256
-scope.
+The P-256 scenarios cover parameter verification, invalid points and curves,
+ECDSA nonce reuse, bias and partial leakage, and real timing diagnostics. See
+[`docs/p256-analysis.md`](docs/p256-analysis.md) for the scope.
 
 ## Quick start
 
@@ -34,14 +31,15 @@ make fuzz-p256   # 30s P-256 differential fuzz run
 make timing-fast # fast timing attack scenarios
 make timing      # all timing scenarios, including crypto/ecdh
 make timing-strict # local timing threshold enforcement
+make timing-p256 # real P-256 ECDH/ECDSA timing diagnostics
 ```
 
 The full test suite is offline. Fixed vectors are vendored under `testdata/`.
 The randomized tests use deterministic readers or assert properties rather than
 specific values. Most timing scenarios are deterministic models; the real
-wall-clock scenarios (`X25519-SIDE-001` and `X25519-SIDE-005`) are
-environment-dependent and may need an idle machine. End-to-end files are named
-after their catalog ID suffix.
+wall-clock scenarios (`X25519-SIDE-001`, `X25519-SIDE-005`, and the `P256-SIDE-*`
+diagnostics) are environment-dependent and may need an idle machine. End-to-end
+files are named after their catalog ID suffix.
 
 See the [e2e-tests/README.md](e2e-tests/README.md) for more details.
 
@@ -85,6 +83,13 @@ The audit tests the actual Go packages:
   off-curve public keys, and rejects zero/out-of-range private scalars.
 - P-256 ECDSA nonce reuse and small-nonce bias recover the private key in the
   toy constructions; Go's `crypto/ecdsa` uses randomized/hedged nonces.
+- P-256 ECDSA partial nonce leakage: 128 known high bits and 128 unknown low
+  bits per nonce recover the private key from three signatures via HNP/LLL.
+  Full-entropy nonces defeat the same solver.
+- Real P-256 timing diagnostics: two ECDH key pools, a low/high Hamming-weight
+  ECDH comparison, and deterministic ECDSA signing across two key pools. No
+  significant difference was observed in the local environment; this is a
+  negative diagnostic, not proof of constant-time behavior.
 - P-256 ECDSA signatures are malleable as `(r, s)` versus `(r, n-s)`.
 - `crypto/tls` and its P-256 TLS 1.3 integration regression test.
 
@@ -141,6 +146,8 @@ See [docs/timing-analysis.md](docs/timing-analysis.md) for more details.
 | P-256 invalid point / invalid curve | No-validation implementations leak scalar residues | Demonstrated |
 | P-256 ECDSA nonce reuse | Reused nonce recovers the private key | Demonstrated |
 | P-256 ECDSA small nonce | Small nonce space recovers the private key | Demonstrated |
+| P-256 ECDSA partial nonce (HNP) | 128 known high bits + 128 unknown low bits recover the key from 3 signatures | Demonstrated |
+| P-256 timing diagnostics | No significant ECDH key-pool, Hamming-weight, or ECDSA signing difference observed | Negative/diagnostic |
 | P-256 ECDSA malleability | `(r, s)` and `(r, n-s)` both verify | Demonstrated |
 | Weak ephemeral RNG | Full session-key recovery from a 12-bit seed | Demonstrated |
 | Fork/snapshot RNG reuse | Repeated session keys, replay of recorded traffic | Demonstrated |
@@ -176,7 +183,9 @@ Reproduce the headline findings:
 go test -v ./attacks/implementation -run 'BoxLowOrder|BlocklistBypass|HPKE|P256'
 go test -v ./attacks/protocol -run 'MITM|KCI|UKS|LowOrder|Transcript|Reflection|P256'
 go test -v ./attacks/lab -run 'Unclamped|InvalidCurve|Fault|BranchTrace|P256'
+go test -v ./attacks/lab -run 'P256PartialNonceHNP'
 go test -v ./attacks/math -run 'P256'
+P256_TIMING=1 go test -v ./attacks/implementation -run 'P256ECDH|P256ECDSA'
 go test -v ./e2e-tests/...
 ```
 
