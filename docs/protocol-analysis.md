@@ -179,6 +179,22 @@ attacker. Hybrid KEMs such as MLKEM768-X25519 are the mitigation. The
 `X25519-PROTO-021` scenario simulates the future break; it is not a present-day
 cryptanalytic result.
 
+## P-256 protocol notes
+
+P-256 ECDH has the same unauthenticated-MITM problem as X25519 when used
+without signatures or a pre-shared key. Useful differences:
+
+- P-256 uses full SEC1 points and cofactor 1; implementations must still
+  validate infinity, coordinate range, the curve equation, and unsupported
+  encodings.
+- P-256 ECDSA is a signature scheme, not a DH function. Nonce reuse or severe
+  nonce bias recovers the private key.
+- ECDSA signatures are malleable: `(r, s)` and `(r, n-s)` both verify. A
+  protocol that uses signature bytes as a unique identity or replay token must
+  enforce a canonical form and bind the full transcript.
+- Go's `crypto/ecdsa` uses randomized/hedged nonces; the runnable nonce attacks
+  here target the toy `p256` signer or an RNG failure.
+
 ## Standard Go stacks
 
 | Stack | X25519 usage | Low-order handling |

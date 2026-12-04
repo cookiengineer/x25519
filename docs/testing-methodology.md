@@ -28,6 +28,20 @@ Each catalog entry has a status:
 
 ## Test categories
 
+### P-256 tests (`p256`, `attacks/math`, `attacks/implementation`, `attacks/lab`, `attacks/protocol`)
+
+- parameter, cofactor and twist-order checks,
+- SEC1 compressed/uncompressed encoding and point validation,
+- differential arithmetic against `crypto/elliptic.P256`,
+- `crypto/ecdh.P256` invalid-point rejection,
+- P-256 ECDSA sign/verify integration,
+- ECDSA nonce reuse and small-nonce recovery,
+- invalid-curve attack with \(a=-3\),
+- P-256 MITM and signature malleability.
+
+These tests use the `P256-*` catalog IDs. They verify implementation and
+protocol attacks; they do not claim a cryptanalytic break of P-256.
+
 ### Mathematical tests (`attacks/math`)
 
 - parameter and group-order assertions,
@@ -94,10 +108,13 @@ includes:
 
 ```bash
 make fuzz
+make fuzz-p256
 ```
 
 `FuzzX25519` compares the reference ladder with `crypto/ecdh` for arbitrary
 32-byte scalars and points and checks for panics or error mismatches.
+`FuzzP256ScalarMult` compares the P-256 reference arithmetic with
+`crypto/elliptic.P256` for arbitrary scalar byte strings.
 
 The RFC 7748 1,000,000-iteration vector is opt-in because the `math/big`
 reference ladder is deliberately slow:

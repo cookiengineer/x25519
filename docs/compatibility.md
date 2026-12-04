@@ -22,6 +22,20 @@ established by source inspection of `crypto/ecdh`/`curve25519.X25519`, not by a
 negative test in this repository. HPKE's non-canonical and twist acceptance is
 inherited from `crypto/ecdh` and is likewise not separately exercised.
 
+### P-256
+
+| API | Invalid/infinity point | Compressed point | Non-canonical coordinate | Notes |
+|---|---|---|---|---|
+| `crypto/ecdh.P256()` | rejected | rejected | rejected | accepts uncompressed SEC1 points only |
+| `crypto/ecdsa` with P-256 | n/a | n/a | n/a | sign/verify integration; randomized/hedged nonces since Go 1.26 |
+| `crypto/tls` TLS 1.3 with P-256 | rejected via `crypto/ecdh` | rejected | rejected | integration test forces the group |
+| `p256` reference package | rejected | accepted for decode | rejected | test-oriented, not constant time |
+
+The `crypto/ecdh.P256` and `crypto/ecdsa` rows are exercised directly by
+`attacks/implementation/p256_test.go`. The P-256 TLS row is an integration test.
+The reference `p256` package is for validation and attack models; use
+`crypto/ecdh`/`crypto/ecdsa` in production.
+
 ## Private-key serialization
 
 `crypto/ecdh` stores the raw private-key bytes and applies clamping at use time.

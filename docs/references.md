@@ -4,6 +4,15 @@
 
 - A. Langley, M. Hamburg, S. Turner. *Elliptic Curves for Security*.
   RFC 7748, 2016. https://www.rfc-editor.org/rfc/rfc7748.txt
+- NIST. *Digital Signature Standard (DSS)*. FIPS 186-5, 2023.
+  https://doi.org/10.6028/NIST.FIPS.186-5
+- SECG. *SEC 1: Elliptic Curve Cryptography*, version 2.0, 2009.
+- IETF. *Post-Quantum Traditional (PQ/T) Hybrid Key Agreement Mechanisms for
+  TLS 1.3*. RFC 10024, 2026.
+  https://www.rfc-editor.org/rfc/rfc10024.txt
+- T. Pornin. *Deterministic Usage of the Digital Signature Algorithm (DSA) and
+  Elliptic Curve Digital Signature Algorithm (ECDSA)*. RFC 6979, 2013.
+  https://www.rfc-editor.org/rfc/rfc6979.txt
 - E. Rescorla. *The Transport Layer Security (TLS) Protocol Version 1.3*.
   RFC 8446, 2018. https://www.rfc-editor.org/rfc/rfc8446.txt
 - RFC 8731. *Secure Shell (SSH) Key Exchange Method Using Curve25519 and
@@ -50,6 +59,17 @@
 - L. Law, A. Menezes, M. Qu, J. Solinas, S. Vanstone. *An efficient protocol
   for authenticated key agreement*. Designs, Codes and Cryptography, 2003.
   (MQV and KCI background.)
+
+## Policy and advisory material
+
+- NSA. *Immediate Actions to Push Toward Post-Quantum*. December 2026.
+  https://media.defense.gov/2026/Dec/01/2004039413/-1/-1/0/CSA_Immediate_Actions_Push_Toward_PQC.PDF
+- NSA press release, *NSA Advises Immediate Transition to Post-Quantum
+  Cryptography to Protect National Security*. December 2026.
+- ONCD/NSA/CISA joint statement, *Joint Statement on Recent Advances in
+  Cryptographic and Cybersecurity Capabilities*. December 2026.
+- F. Valsorda. *What to Make of the NSA Advisory*. 2 December 2026.
+  https://words.filippo.io/nsa-advisory/
 
 ## Protocol frameworks
 

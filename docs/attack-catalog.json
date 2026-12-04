@@ -1495,6 +1495,315 @@
         "XEdDSA",
         "Key type confusion literature"
       ]
+    },
+    {
+      "id": "P256-MATH-001",
+      "title": "P-256 group parameters and cofactor",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "reference arithmetic only"
+      ],
+      "attack": "Verify p, a, b, n, cofactor 1, the base-point order n, and the twist order 2p+2-n.",
+      "expected": "The P-256 parameters match the standard and the main group has prime order.",
+      "test": "TestP256_MATH_001_Parameters",
+      "mitigation": [
+        "Use the standard P-256 parameters without modification."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "SEC 2",
+        "RFC 6090"
+      ]
+    },
+    {
+      "id": "P256-MATH-002",
+      "title": "SEC1 point encoding and validation",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "SEC1 compressed and uncompressed encodings"
+      ],
+      "attack": "Round-trip valid points and feed infinity, wrong lengths, unknown prefixes, non-canonical coordinates, and off-curve points.",
+      "expected": "Valid encodings round-trip; malformed, non-canonical, infinity, and off-curve encodings are rejected.",
+      "test": "TestP256_MATH_002_Encoding",
+      "mitigation": [
+        "Validate prefix, length, coordinate range, and curve equation before use."
+      ],
+      "references": [
+        "SEC 1 v2.0",
+        "RFC 5480"
+      ]
+    },
+    {
+      "id": "P256-MATH-003",
+      "title": "Reference arithmetic differential testing",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "reference affine arithmetic",
+        "crypto/elliptic"
+      ],
+      "attack": "Compare reference P-256 scalar multiplication with crypto/elliptic.P256 on deterministic scalars.",
+      "expected": "The reference and standard-library implementations agree.",
+      "test": "TestP256_MATH_003_Differential",
+      "mitigation": [
+        "Use a reviewed implementation in production."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "Go crypto/elliptic"
+      ]
+    },
+    {
+      "id": "P256-MATH-004",
+      "title": "P-256 invalid coordinate handling",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "affine point representation"
+      ],
+      "attack": "Pass infinity, off-curve points, and non-canonical raw coordinates to the reference validator.",
+      "expected": "Validate rejects them; NewPoint canonicalization is not a substitute for validation.",
+      "test": "TestP256_MATH_004_InvalidCoordinates",
+      "mitigation": [
+        "Call Validate on untrusted points before arithmetic."
+      ],
+      "references": [
+        "SEC 1 v2.0",
+        "FIPS 186-5"
+      ]
+    },
+    {
+      "id": "P256-IMPL-001",
+      "title": "crypto/ecdh P-256 rejects invalid points",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/ecdh",
+        "P-256"
+      ],
+      "attack": "Pass infinity, compressed, non-canonical, and off-curve public keys to crypto/ecdh.P256.",
+      "expected": "crypto/ecdh rejects invalid encodings and accepts valid uncompressed points.",
+      "test": "TestP256_IMPL_001_ECDHValidation",
+      "mitigation": [
+        "Use crypto/ecdh and check every error."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "Go crypto/ecdh"
+      ]
+    },
+    {
+      "id": "P256-IMPL-002",
+      "title": "P-256 ECDSA sign and verify integration",
+      "layer": "implementation",
+      "status": "documented",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/ecdsa",
+        "P-256"
+      ],
+      "attack": "Sign a message and attempt verification with a modified message.",
+      "expected": "Valid signatures verify; modified messages are rejected. This is an integration check, not a proof of nonce security.",
+      "test": "TestP256_IMPL_002_ECDSA",
+      "mitigation": [
+        "Use crypto/ecdsa and a secure RNG; never reuse nonces."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "Go crypto/ecdsa"
+      ]
+    },
+    {
+      "id": "P256-IMPL-003",
+      "title": "TLS 1.3 P-256 integration",
+      "layer": "implementation",
+      "status": "documented",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/tls",
+        "TLS 1.3",
+        "P-256"
+      ],
+      "attack": "Force a TLS 1.3 handshake with P-256 and verify the negotiated group.",
+      "expected": "The standard stack negotiates P-256 and completes the handshake.",
+      "test": "TestP256_IMPL_003_TLS13",
+      "mitigation": [
+        "Use the standard TLS stack and verify certificates."
+      ],
+      "references": [
+        "RFC 8446",
+        "NIST SP 800-56A"
+      ]
+    },
+    {
+      "id": "P256-IMPL-004",
+      "title": "P-256 private scalar bounds",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/ecdh",
+        "P-256"
+      ],
+      "attack": "Supply zero, n, and n-1 as private scalars.",
+      "expected": "Zero and n are rejected; n-1 is accepted.",
+      "test": "TestP256_IMPL_004_ScalarBounds",
+      "mitigation": [
+        "Let the standard API validate private scalars."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "NIST SP 800-56A"
+      ]
+    },
+    {
+      "id": "P256-IMPL-005",
+      "title": "ECDSA nonce reuse recovers the P-256 private key",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "ECDSA signature generation",
+        "same nonce used twice"
+      ],
+      "attack": "Sign two different messages with the same nonce and recover the private key from the shared r value.",
+      "expected": "The private key and nonce are recovered.",
+      "test": "TestP256_IMPL_005_NonceReuse",
+      "mitigation": [
+        "Use RFC 6979 deterministic or hedged nonces; never reuse a nonce."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "RFC 6979",
+        "PS3 nonce-reuse history"
+      ]
+    },
+    {
+      "id": "P256-IMPL-006",
+      "title": "Small-nonce bias recovers the P-256 private key",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "ECDSA signature generation",
+        "nonce drawn from a small space"
+      ],
+      "attack": "Brute-force a small nonce range against one signature and recover the private key.",
+      "expected": "The private key is recovered when the nonce space is small enough.",
+      "test": "TestP256_IMPL_006_SmallNonce",
+      "mitigation": [
+        "Use full-entropy nonces; use deterministic or hedged signing."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "RFC 6979"
+      ]
+    },
+    {
+      "id": "P256-IMPL-007",
+      "title": "Invalid-curve attack with P-256's a = -3",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "generic short-Weierstrass implementation",
+        "no point validation",
+        "same a coefficient"
+      ],
+      "attack": "Send smooth-order points from curves with a = -3 and combine residues with CRT.",
+      "expected": "The toy secret is recovered modulo 3*5*7*11*13*17 = 255255.",
+      "test": "TestP256_IMPL_007_InvalidCurve",
+      "mitigation": [
+        "Validate points including the curve equation and subgroup; use standard ECDH."
+      ],
+      "references": [
+        "Biehl-Meyer-Muller 2000",
+        "Jager-Schwenk-Somorovsky 2015"
+      ]
+    },
+    {
+      "id": "P256-IMPL-008",
+      "title": "Faulted ECDSA nonce recovers the P-256 private key",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "ECDSA signature generation",
+        "known additive fault in nonce generation"
+      ],
+      "attack": "Obtain signatures under nonces k and k+delta with known delta and solve the ECDSA equations for d.",
+      "expected": "The private key is recovered from the faulty/correct signature pair.",
+      "test": "TestP256_IMPL_008_FaultedNonce",
+      "mitigation": [
+        "Detect and abort on faulted nonce generation; use hedged/deterministic nonces and fault countermeasures."
+      ],
+      "references": [
+        "Biehl-Meyer-Muller 2000",
+        "FIPS 186-5",
+        "RFC 6979"
+      ]
+    },
+    {
+      "id": "P256-PROTO-001",
+      "title": "Unauthenticated P-256 ECDH is vulnerable to MITM",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "raw P-256 ECDH without authentication"
+      ],
+      "attack": "Terminate two P-256 exchanges and relay messages.",
+      "expected": "The attacker recovers both session keys.",
+      "test": "TestP256_PROTO_001_MITM",
+      "mitigation": [
+        "Authenticate ephemeral keys and bind identities and transcripts."
+      ],
+      "references": [
+        "NIST SP 800-56A",
+        "RFC 8446"
+      ]
+    },
+    {
+      "id": "P256-PROTO-002",
+      "title": "ECDSA signature malleability on P-256",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "ECDSA signatures",
+        "protocol treats signature bytes as unique"
+      ],
+      "attack": "Replace (r, s) with (r, n-s).",
+      "expected": "Both signatures verify, so byte-based replay or identity checks can be bypassed.",
+      "test": "TestP256_PROTO_002_SignatureMalleability",
+      "mitigation": [
+        "Enforce canonical low-s signatures; bind the transcript; do not use signature bytes as unique identity."
+      ],
+      "references": [
+        "FIPS 186-5",
+        "BIP 62"
+      ]
     }
   ]
 }

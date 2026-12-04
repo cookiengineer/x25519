@@ -1,17 +1,27 @@
-# x25519 audit
+# x25519 / P-256 audit
 
-A reproducible audit harness for X25519, its Go implementations, and key-exchange
-protocols built on top of it.
+A reproducible audit harness for X25519, P-256, their Go implementations, and
+key-exchange protocols built on top of them.
 
 This repository contains:
 
-- reference collection of X25519 attack and misuse scenarios, each with a runnable Go test.
-- small reusable Go library (`curve`, `lab`, `protocol`, `timing`) that others can import to re-run, extend, or re-implement the same experiments.
+- a reference collection of X25519 and P-256 attack and misuse scenarios, each
+  with a runnable Go test;
+- a small reusable Go library (`curve`, `p256`, `lab`, `protocol`, `timing`)
+  that others can import to re-run, extend, or re-implement the same
+  experiments.
 
-It is **not** a claim that X25519 is broken. There is no known practical
-key-recovery attack against correctly implemented and correctly used X25519.
-The interesting failures are in implementation APIs, key validation, and
-protocol composition.
+It is **not** a claim that X25519 or P-256 is broken. There is no known
+practical key-recovery attack against correctly implemented and correctly used
+X25519 or P-256. The interesting failures are in implementation APIs, key
+validation, nonce handling, and protocol composition.
+
+The December 2026 NSA advisory de-emphasizes ECDH/ECDSA curves other than P-384
+and P-521, and EdDSA, and recommends an accelerated PQC transition. It does not
+publish a technical break of any 256-bit curve. See
+[`docs/nsa-advisory-2026.md`](docs/nsa-advisory-2026.md) for a claim-by-claim
+verification and [`docs/p256-analysis.md`](docs/p256-analysis.md) for the P-256
+scope.
 
 ## Quick start
 
@@ -19,7 +29,8 @@ protocol composition.
 make audit       # regenerate docs, go vet, run all tests
 make test        # go test ./...
 make e2e         # verbose end-to-end scenarios
-make fuzz        # 30s differential fuzz run
+make fuzz        # 30s X25519 differential fuzz run
+make fuzz-p256   # 30s P-256 differential fuzz run
 make timing-fast # fast timing attack scenarios
 make timing      # all timing scenarios, including crypto/ecdh
 make timing-strict # local timing threshold enforcement
@@ -51,6 +62,16 @@ The reference code in `curve/` verifies:
 - Low-order points have order 2, 4 or 8 on the curve and divide 4 on the twist.
 - RFC 7748, Wycheproof, Ed25519 conversion, and ladder differential tests pass.
 
+The reference code in `p256/` verifies:
+
+- the NIST P-256 prime, \(a=-3\), prime group order \(n\), and cofactor 1;
+- the base point has order \(n\);
+- the twist order is \(2p+2-n\);
+- SEC1 compressed and uncompressed point encodings round-trip;
+- infinity, non-canonical coordinates, off-curve points, and malformed
+  encodings are rejected;
+- affine scalar multiplication agrees with `crypto/elliptic.P256`.
+
 ### 2. Implementation Misuse
 
 The audit tests the actual Go packages:
@@ -60,6 +81,12 @@ The audit tests the actual Go packages:
 - `golang.org/x/crypto/curve25519` and `X25519` rejects low-order points, while the deprecated `ScalarMult` silently writes zero.
 - `golang.org/x/crypto/nacl/box` does not validate low-order recipient keys. A box sealed to a low-order key can be opened by anyone.
 - `crypto/tls` and its X25519 TLS 1.3 integration regression test.
+- `crypto/ecdh.P256` rejects infinity, compressed, non-canonical, and
+  off-curve public keys, and rejects zero/out-of-range private scalars.
+- P-256 ECDSA nonce reuse and small-nonce bias recover the private key in the
+  toy constructions; Go's `crypto/ecdsa` uses randomized/hedged nonces.
+- P-256 ECDSA signatures are malleable as `(r, s)` versus `(r, n-s)`.
+- `crypto/tls` and its P-256 TLS 1.3 integration regression test.
 
 ### 3. Protocol Composition
 
@@ -76,6 +103,8 @@ demonstrate:
 - reflection when direction keys are not separated,
 - flawed hybrid combiners and hybrid downgrade,
 - Ed25519/X25519 key reuse and sign-bit aliasing,
+- unauthenticated P-256 ECDH MITM,
+- P-256 ECDSA signature malleability,
 - key-share replay, missing key confirmation and raw-secret downgrade,
 - key rotation/revocation failure and key-type confusion,
 - weak ephemeral RNG and fork/snapshot reuse,
@@ -108,6 +137,11 @@ See [docs/timing-analysis.md](docs/timing-analysis.md) for more details.
 | Finding | Impact | Status |
 |---|---|---|
 | X25519 primitive | No known practical break; ~2^126 rho security | Not vulnerable |
+| P-256 primitive | No public break; ~2^128 rho security; cofactor 1 | Not vulnerable |
+| P-256 invalid point / invalid curve | No-validation implementations leak scalar residues | Demonstrated |
+| P-256 ECDSA nonce reuse | Reused nonce recovers the private key | Demonstrated |
+| P-256 ECDSA small nonce | Small nonce space recovers the private key | Demonstrated |
+| P-256 ECDSA malleability | `(r, s)` and `(r, n-s)` both verify | Demonstrated |
 | Weak ephemeral RNG | Full session-key recovery from a 12-bit seed | Demonstrated |
 | Fork/snapshot RNG reuse | Repeated session keys, replay of recorded traffic | Demonstrated |
 | Low-order points + no zero check | Known shared secret, impersonation/decryption | Demonstrated |
@@ -139,20 +173,23 @@ See [`docs/attack-matrix.md`](docs/attack-matrix.md) for the generated matrix an
 Reproduce the headline findings:
 
 ```bash
-go test -v ./attacks/implementation -run 'BoxLowOrder|BlocklistBypass|HPKE'
-go test -v ./attacks/protocol -run 'MITM|KCI|UKS|LowOrder|Transcript|Reflection'
-go test -v ./attacks/lab -run 'Unclamped|InvalidCurve|Fault|BranchTrace'
+go test -v ./attacks/implementation -run 'BoxLowOrder|BlocklistBypass|HPKE|P256'
+go test -v ./attacks/protocol -run 'MITM|KCI|UKS|LowOrder|Transcript|Reflection|P256'
+go test -v ./attacks/lab -run 'Unclamped|InvalidCurve|Fault|BranchTrace|P256'
+go test -v ./attacks/math -run 'P256'
 go test -v ./e2e-tests/...
 ```
 
 ## Library Usage
 
-`curve` and `lab` are deliberately **not** constant time and must never protect
-production secrets. Use `crypto/ecdh` and `crypto/hpke` for production code.
+`curve`, `p256`, and `lab` are deliberately **not** constant time and must
+never protect production secrets. Use `crypto/ecdh`, `crypto/ecdsa`, and
+`crypto/hpke` for production code.
 
 ```go
 import (
     "github.com/cookiengineer/x25519/curve"
+    "github.com/cookiengineer/x25519/p256"
     "github.com/cookiengineer/x25519/protocol"
     "github.com/cookiengineer/x25519/timing"
 )

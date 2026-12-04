@@ -178,6 +178,21 @@ X25519 ignores that sign bit. Consequently:
 
 Use separate keys, or a construction designed for joint use such as XEdDSA.
 
+## P-256
+
+P-256 (secp256r1) is a short-Weierstrass curve
+
+\[
+y^2 = x^3 - 3x + b
+\]
+
+over \(p = 2^{256} - 2^{224} + 2^{192} + 2^{96} - 1\). It has prime group order
+\(n\) and cofactor 1, so every non-identity point on the main curve is in the
+prime-order group. Unlike X25519, P-256 uses full SEC1 point encodings and
+requires point validation; ECDSA adds nonce-reuse and nonce-bias attacks.
+See [p256-analysis.md](p256-analysis.md) for parameters, encodings, and the
+attack matrix.
+
 ## Security assumptions
 
 X25519 is a Diffie-Hellman function on a prime-order group. Its security rests

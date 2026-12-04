@@ -2,7 +2,8 @@
 
 ## Assets
 
-- X25519 long-term private keys.
+- X25519 and P-256 long-term private keys.
+- ECDSA signing nonces and ephemeral ECDH private keys.
 - Ephemeral private keys and resulting session keys.
 - Peer identity and key ownership.
 - Forward secrecy of past sessions.
@@ -26,10 +27,14 @@ The scenarios in this repository consider these adversaries:
 7. **Local implementation attacker.** Observes timing, branches, table or
    cache-line access patterns, or induces faults. These are modelled at the toy
    level in this repository.
-8. **Weak secret or key-management error.** Guesses a weak passphrase-derived
-   key, exploits a stale/revoked key, or crosses key-type boundaries.
-9. **Future quantum attacker.** Breaks classical-only recorded traffic; the
-   harvest-now scenario is simulated.
+8. **Weak secret, nonce, or key-management error.** Guesses a weak
+   passphrase-derived key, reuses or biases an ECDSA nonce, exploits a
+   stale/revoked key, or crosses key-type boundaries.
+9. **Invalid-point or invalid-curve attacker.** Sends malformed, non-canonical,
+   off-curve, twist, or small-order points to an implementation that does not
+   validate them.
+10. **Future quantum attacker.** Breaks classical-only recorded traffic; the
+    harvest-now scenario is simulated.
 
 ## Assumptions
 
@@ -43,21 +48,30 @@ The scenarios in this repository consider these adversaries:
 ## In scope
 
 - X25519 mathematical properties and edge cases.
-- Go standard-library and `x/crypto` implementation behavior.
+- P-256 parameters, SEC1 encoding, point validation, ECDH behavior, ECDSA
+  nonce security, and invalid-curve models.
+- Go standard-library and `x/crypto` implementation behavior for X25519,
+  Ed25519, and P-256.
 - Generic ECDH, static DH, signed ephemeral DH, toy channels, HPKE DHKEM and
   the MLKEM768-X25519 hybrid.
-- Low-order, non-canonical, equivalent-key, MITM, KCI, UKS, reflection,
-  transcript-reuse and hybrid-combiner attacks.
+- Low-order, non-canonical, equivalent-key, invalid-point, invalid-curve,
+  MITM, KCI, UKS, reflection, transcript-reuse and hybrid-combiner attacks.
+- ECDSA nonce reuse, small-nonce bias, signature malleability, and toy fault
+  recovery.
 - Weak-RNG, fork/snapshot reuse, weak-passphrase and key-rotation/revocation
   failures.
 - Timing, branch, table-lookup and cache-line models, plus toy fault and
   safe-error attacks.
 - Key-type confusion, validation-error fingerprinting and
   harvest-now-decrypt-later simulations.
+- Advisory-policy claims about 256-bit elliptic curves, kept separate from
+  verified cryptanalytic results.
 
 ## Out of scope
 
-- New cryptanalysis of Curve25519.
+- New cryptanalysis of Curve25519, P-256, or other 256-bit elliptic curves.
+  The December 2026 NSA advisory is treated as a policy signal; no technical
+  attack details were published with it.
 - Full side-channel or fault attacks against real CPUs or hardware tokens.
 - TLS/SSH/WireGuard/Signal protocol implementations beyond integration
   regressions.

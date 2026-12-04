@@ -2,8 +2,8 @@
 
 ## Primitive use
 
-- Use `crypto/ecdh.X25519()` or `crypto/hpke` rather than implementing X25519
-  yourself.
+- Use `crypto/ecdh.X25519()`, `crypto/ecdh.P256()`, or `crypto/hpke` rather
+  than implementing X25519/P-256 yourself.
 - Let the API clamp the scalar. Do not use the raw private-key bytes as an
   identifier.
 - Do not use `curve25519.ScalarMult` unless you explicitly check for the
@@ -40,6 +40,19 @@
 - Do not rely on static DH alone for authentication; it is vulnerable to KCI.
 - Do not use the shared secret alone as proof of ownership; it is transferable
   and does not bind identity.
+
+## P-256 and ECDSA
+
+- Validate full points: infinity, coordinate range, curve equation, and
+  supported SEC1 encoding. Do not rely on a parser to reject off-curve points.
+- Use P-256 ECDH only through a reviewed API that performs these checks.
+- For ECDSA, never reuse a nonce. Use RFC 6979 deterministic nonces or a
+  hedged/randomized signer with a strong RNG.
+- Enforce canonical low-`s` signatures if signature bytes are used as
+  identities or replay tokens; otherwise `(r, s)` and `(r, n-s)` are both
+  valid.
+- Treat a nonce as a secret scalar; do not expose it to fault injection or
+  variable-time scalar multiplication without countermeasures.
 
 ## Ed25519 and X25519 key reuse
 

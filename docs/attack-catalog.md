@@ -2043,3 +2043,424 @@ The API accepts it and performs X25519, silently confusing the key type.
 - XEdDSA
 - Key type confusion literature
 
+## P256-MATH-001 — P-256 group parameters and cofactor
+
+- **Layer:** math
+- **Status:** proven
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_MATH_001_Parameters`
+
+**Preconditions**
+
+- reference arithmetic only
+
+**Attack**
+
+Verify p, a, b, n, cofactor 1, the base-point order n, and the twist order 2p+2-n.
+
+**Expected result**
+
+The P-256 parameters match the standard and the main group has prime order.
+
+**Mitigation**
+
+- Use the standard P-256 parameters without modification.
+
+**References**
+
+- FIPS 186-5
+- SEC 2
+- RFC 6090
+
+## P256-MATH-002 — SEC1 point encoding and validation
+
+- **Layer:** math
+- **Status:** proven
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_MATH_002_Encoding`
+
+**Preconditions**
+
+- SEC1 compressed and uncompressed encodings
+
+**Attack**
+
+Round-trip valid points and feed infinity, wrong lengths, unknown prefixes, non-canonical coordinates, and off-curve points.
+
+**Expected result**
+
+Valid encodings round-trip; malformed, non-canonical, infinity, and off-curve encodings are rejected.
+
+**Mitigation**
+
+- Validate prefix, length, coordinate range, and curve equation before use.
+
+**References**
+
+- SEC 1 v2.0
+- RFC 5480
+
+## P256-MATH-003 — Reference arithmetic differential testing
+
+- **Layer:** math
+- **Status:** proven
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_MATH_003_Differential`
+
+**Preconditions**
+
+- reference affine arithmetic
+- crypto/elliptic
+
+**Attack**
+
+Compare reference P-256 scalar multiplication with crypto/elliptic.P256 on deterministic scalars.
+
+**Expected result**
+
+The reference and standard-library implementations agree.
+
+**Mitigation**
+
+- Use a reviewed implementation in production.
+
+**References**
+
+- FIPS 186-5
+- Go crypto/elliptic
+
+## P256-MATH-004 — P-256 invalid coordinate handling
+
+- **Layer:** math
+- **Status:** proven
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_MATH_004_InvalidCoordinates`
+
+**Preconditions**
+
+- affine point representation
+
+**Attack**
+
+Pass infinity, off-curve points, and non-canonical raw coordinates to the reference validator.
+
+**Expected result**
+
+Validate rejects them; NewPoint canonicalization is not a substitute for validation.
+
+**Mitigation**
+
+- Call Validate on untrusted points before arithmetic.
+
+**References**
+
+- SEC 1 v2.0
+- FIPS 186-5
+
+## P256-IMPL-001 — crypto/ecdh P-256 rejects invalid points
+
+- **Layer:** implementation
+- **Status:** mitigated
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_IMPL_001_ECDHValidation`
+
+**Preconditions**
+
+- crypto/ecdh
+- P-256
+
+**Attack**
+
+Pass infinity, compressed, non-canonical, and off-curve public keys to crypto/ecdh.P256.
+
+**Expected result**
+
+crypto/ecdh rejects invalid encodings and accepts valid uncompressed points.
+
+**Mitigation**
+
+- Use crypto/ecdh and check every error.
+
+**References**
+
+- FIPS 186-5
+- Go crypto/ecdh
+
+## P256-IMPL-002 — P-256 ECDSA sign and verify integration
+
+- **Layer:** implementation
+- **Status:** documented
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_IMPL_002_ECDSA`
+
+**Preconditions**
+
+- crypto/ecdsa
+- P-256
+
+**Attack**
+
+Sign a message and attempt verification with a modified message.
+
+**Expected result**
+
+Valid signatures verify; modified messages are rejected. This is an integration check, not a proof of nonce security.
+
+**Mitigation**
+
+- Use crypto/ecdsa and a secure RNG; never reuse nonces.
+
+**References**
+
+- FIPS 186-5
+- Go crypto/ecdsa
+
+## P256-IMPL-003 — TLS 1.3 P-256 integration
+
+- **Layer:** implementation
+- **Status:** documented
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_IMPL_003_TLS13`
+
+**Preconditions**
+
+- crypto/tls
+- TLS 1.3
+- P-256
+
+**Attack**
+
+Force a TLS 1.3 handshake with P-256 and verify the negotiated group.
+
+**Expected result**
+
+The standard stack negotiates P-256 and completes the handshake.
+
+**Mitigation**
+
+- Use the standard TLS stack and verify certificates.
+
+**References**
+
+- RFC 8446
+- NIST SP 800-56A
+
+## P256-IMPL-004 — P-256 private scalar bounds
+
+- **Layer:** implementation
+- **Status:** mitigated
+- **Severity:** info
+- **Tier:** 1
+- **Test:** `TestP256_IMPL_004_ScalarBounds`
+
+**Preconditions**
+
+- crypto/ecdh
+- P-256
+
+**Attack**
+
+Supply zero, n, and n-1 as private scalars.
+
+**Expected result**
+
+Zero and n are rejected; n-1 is accepted.
+
+**Mitigation**
+
+- Let the standard API validate private scalars.
+
+**References**
+
+- FIPS 186-5
+- NIST SP 800-56A
+
+## P256-IMPL-005 — ECDSA nonce reuse recovers the P-256 private key
+
+- **Layer:** implementation
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 1
+- **Test:** `TestP256_IMPL_005_NonceReuse`
+
+**Preconditions**
+
+- ECDSA signature generation
+- same nonce used twice
+
+**Attack**
+
+Sign two different messages with the same nonce and recover the private key from the shared r value.
+
+**Expected result**
+
+The private key and nonce are recovered.
+
+**Mitigation**
+
+- Use RFC 6979 deterministic or hedged nonces; never reuse a nonce.
+
+**References**
+
+- FIPS 186-5
+- RFC 6979
+- PS3 nonce-reuse history
+
+## P256-IMPL-006 — Small-nonce bias recovers the P-256 private key
+
+- **Layer:** implementation
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 2
+- **Test:** `TestP256_IMPL_006_SmallNonce`
+
+**Preconditions**
+
+- ECDSA signature generation
+- nonce drawn from a small space
+
+**Attack**
+
+Brute-force a small nonce range against one signature and recover the private key.
+
+**Expected result**
+
+The private key is recovered when the nonce space is small enough.
+
+**Mitigation**
+
+- Use full-entropy nonces; use deterministic or hedged signing.
+
+**References**
+
+- FIPS 186-5
+- RFC 6979
+
+## P256-IMPL-007 — Invalid-curve attack with P-256's a = -3
+
+- **Layer:** implementation
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 2
+- **Test:** `TestP256_IMPL_007_InvalidCurve`
+
+**Preconditions**
+
+- generic short-Weierstrass implementation
+- no point validation
+- same a coefficient
+
+**Attack**
+
+Send smooth-order points from curves with a = -3 and combine residues with CRT.
+
+**Expected result**
+
+The toy secret is recovered modulo 3*5*7*11*13*17 = 255255.
+
+**Mitigation**
+
+- Validate points including the curve equation and subgroup; use standard ECDH.
+
+**References**
+
+- Biehl-Meyer-Muller 2000
+- Jager-Schwenk-Somorovsky 2015
+
+## P256-IMPL-008 — Faulted ECDSA nonce recovers the P-256 private key
+
+- **Layer:** implementation
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 2
+- **Test:** `TestP256_IMPL_008_FaultedNonce`
+
+**Preconditions**
+
+- ECDSA signature generation
+- known additive fault in nonce generation
+
+**Attack**
+
+Obtain signatures under nonces k and k+delta with known delta and solve the ECDSA equations for d.
+
+**Expected result**
+
+The private key is recovered from the faulty/correct signature pair.
+
+**Mitigation**
+
+- Detect and abort on faulted nonce generation; use hedged/deterministic nonces and fault countermeasures.
+
+**References**
+
+- Biehl-Meyer-Muller 2000
+- FIPS 186-5
+- RFC 6979
+
+## P256-PROTO-001 — Unauthenticated P-256 ECDH is vulnerable to MITM
+
+- **Layer:** protocol
+- **Status:** demonstrated
+- **Severity:** high
+- **Tier:** 1
+- **Test:** `TestP256_PROTO_001_MITM`
+
+**Preconditions**
+
+- raw P-256 ECDH without authentication
+
+**Attack**
+
+Terminate two P-256 exchanges and relay messages.
+
+**Expected result**
+
+The attacker recovers both session keys.
+
+**Mitigation**
+
+- Authenticate ephemeral keys and bind identities and transcripts.
+
+**References**
+
+- NIST SP 800-56A
+- RFC 8446
+
+## P256-PROTO-002 — ECDSA signature malleability on P-256
+
+- **Layer:** protocol
+- **Status:** demonstrated
+- **Severity:** medium
+- **Tier:** 1
+- **Test:** `TestP256_PROTO_002_SignatureMalleability`
+
+**Preconditions**
+
+- ECDSA signatures
+- protocol treats signature bytes as unique
+
+**Attack**
+
+Replace (r, s) with (r, n-s).
+
+**Expected result**
+
+Both signatures verify, so byte-based replay or identity checks can be bypassed.
+
+**Mitigation**
+
+- Enforce canonical low-s signatures; bind the transcript; do not use signature bytes as unique identity.
+
+**References**
+
+- FIPS 186-5
+- BIP 62
+

@@ -1,15 +1,21 @@
 # Executive summary
 
-This audit exercises X25519 at four layers: the primitive, Go
+This audit exercises X25519 and P-256 at four layers: the primitive, Go
 implementations, key-exchange protocols, and timing/fault side channels.
 
 ## Bottom line
 
-X25519 itself is not broken. It is a prime-order-group Diffie-Hellman
-primitive with a well-understood security level of roughly 126 bits against
-Pollard rho. The cofactor of 8 is handled by scalar clamping, and Curve25519 is
-twist-safe. There is no small, brute-forceable projection space analogous to
-the auxiliary-torsion data that broke SIKE/SIDH.
+X25519 and P-256 are not known to be broken. X25519 is a prime-order-group
+Diffie-Hellman primitive with roughly 126-bit rho security; P-256 has a
+prime-order group with cofactor 1 and roughly 128-bit rho security. Curve25519
+handles its cofactor of 8 by scalar clamping and is twist-safe. There is no
+small, brute-forceable projection space analogous to the auxiliary-torsion data
+that broke SIKE/SIDH.
+
+The December 2026 NSA advisory de-emphasizes ECDH/ECDSA curves other than P-384
+and P-521, and all EdDSA, but it publishes no technical attack details. The
+audit treats it as a policy signal, not as a verified P-256/X25519/Ed25519
+break.
 
 The real failures found by the scenarios are:
 
@@ -51,10 +57,22 @@ The real failures found by the scenarios are:
     valid, Ed25519 bytes were accepted as X25519, and validation errors
     fingerprinted the implementation. Harvest-now-decrypt-later showed why
     classical-only traffic is not future-proof.
+11. **P-256 invalid points and invalid curves.** Implementations that skip
+    point validation can be attacked with off-curve, non-canonical, or
+    smooth-order points. P-256's cofactor 1 removes small-subgroup attacks on
+    valid points but does not remove the need to validate untrusted points.
+12. **P-256 ECDSA nonce failure.** Reusing an ECDSA nonce recovers the private
+    key; a severely biased/small nonce space allows brute-force recovery from
+    one signature. Go's `crypto/ecdsa` uses randomized/hedged nonces.
+13. **P-256 signature malleability.** `(r, s)` and `(r, n-s)` both verify, so
+    protocols must not treat signature bytes as unique identities.
 
 ## What is not claimed
 
-- No new cryptanalysis of Curve25519.
+- No new cryptanalysis of Curve25519 or P-256.
+- No claim that the December 2026 NSA advisory proves a 256-bit elliptic-curve
+  break. The advisory gives no attack details and explicitly says the recent SI
+  advances are not an immediate and widespread threat.
 - No recovery of a full X25519 private key from a low-order-point attack on a
   correctly clamped scalar. On an unclamped scalar, the x-only output leaks at
   most \(k \bmod 8\) up to sign (about two bits), not the whole key.

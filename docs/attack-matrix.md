@@ -72,3 +72,17 @@ Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by ha
 | `X25519-PROTO-021` | 2 | protocol | documented | high | Harvest-now-decrypt-later against classical-only traffic | `TestE2E_PROTO_021_HarvestNowDecryptLater` |
 | `X25519-IMPL-017` | 2 | implementation | demonstrated | low | Error behavior fingerprints X25519 implementations | `TestE2E_IMPL_017_ErrorOracleFingerprinting` |
 | `X25519-IMPL-018` | 2 | implementation | demonstrated | medium | Key-type confusion accepts Ed25519 bytes as X25519 | `TestE2E_IMPL_018_KeyTypeConfusion` |
+| `P256-MATH-001` | 1 | math | proven | info | P-256 group parameters and cofactor | `TestP256_MATH_001_Parameters` |
+| `P256-MATH-002` | 1 | math | proven | info | SEC1 point encoding and validation | `TestP256_MATH_002_Encoding` |
+| `P256-MATH-003` | 1 | math | proven | info | Reference arithmetic differential testing | `TestP256_MATH_003_Differential` |
+| `P256-MATH-004` | 1 | math | proven | info | P-256 invalid coordinate handling | `TestP256_MATH_004_InvalidCoordinates` |
+| `P256-IMPL-001` | 1 | implementation | mitigated | info | crypto/ecdh P-256 rejects invalid points | `TestP256_IMPL_001_ECDHValidation` |
+| `P256-IMPL-002` | 1 | implementation | documented | info | P-256 ECDSA sign and verify integration | `TestP256_IMPL_002_ECDSA` |
+| `P256-IMPL-003` | 1 | implementation | documented | info | TLS 1.3 P-256 integration | `TestP256_IMPL_003_TLS13` |
+| `P256-IMPL-004` | 1 | implementation | mitigated | info | P-256 private scalar bounds | `TestP256_IMPL_004_ScalarBounds` |
+| `P256-IMPL-005` | 1 | implementation | demonstrated | high | ECDSA nonce reuse recovers the P-256 private key | `TestP256_IMPL_005_NonceReuse` |
+| `P256-IMPL-006` | 2 | implementation | demonstrated | high | Small-nonce bias recovers the P-256 private key | `TestP256_IMPL_006_SmallNonce` |
+| `P256-IMPL-007` | 2 | implementation | demonstrated | high | Invalid-curve attack with P-256's a = -3 | `TestP256_IMPL_007_InvalidCurve` |
+| `P256-IMPL-008` | 2 | implementation | demonstrated | high | Faulted ECDSA nonce recovers the P-256 private key | `TestP256_IMPL_008_FaultedNonce` |
+| `P256-PROTO-001` | 1 | protocol | demonstrated | high | Unauthenticated P-256 ECDH is vulnerable to MITM | `TestP256_PROTO_001_MITM` |
+| `P256-PROTO-002` | 1 | protocol | demonstrated | medium | ECDSA signature malleability on P-256 | `TestP256_PROTO_002_SignatureMalleability` |
