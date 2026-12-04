@@ -2,6 +2,7 @@ package catalog_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -28,6 +29,8 @@ type attack struct {
 }
 
 var idRE = regexp.MustCompile(`X25519-[A-Z]+-[0-9]{3}`)
+var e2eTestRE = regexp.MustCompile(`^TestE2E_([A-Z]+)_([0-9]{3})_`)
+var e2eFileRE = regexp.MustCompile(`^(proto|impl|rng|fault|math|timing)_([0-9]{3})_test\.go$`)
 
 // TestAttackCatalogCoverage verifies that the documentation catalog and the
 // runnable tests cannot drift apart.
@@ -117,6 +120,42 @@ func TestAttackCatalogCoverage(t *testing.T) {
 			if _, ok := byID[id]; !ok {
 				t.Errorf("%s references %s, which is missing from the catalog", name, id)
 			}
+		}
+	}
+
+	// Every e2e catalog test must have a file named after its ID suffix.
+	for _, a := range c.Attacks {
+		m := e2eTestRE.FindStringSubmatch(a.Test)
+		if m == nil {
+			continue
+		}
+		layer := strings.ToLower(m[1])
+		if layer == "side" {
+			layer = "timing"
+		}
+		want := fmt.Sprintf("../../e2e-tests/%s_%s_test.go", layer, m[2])
+		if _, err := os.Stat(want); err != nil {
+			t.Errorf("%s: test %s should live in %s", a.ID, a.Test, want)
+		}
+	}
+
+	// Every e2e test file must map back to a catalog ID.
+	entries, err := os.ReadDir("../../e2e-tests")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		m := e2eFileRE.FindStringSubmatch(entry.Name())
+		if m == nil {
+			continue
+		}
+		layer := strings.ToUpper(m[1])
+		if layer == "TIMING" {
+			layer = "SIDE"
+		}
+		id := "X25519-" + layer + "-" + m[2]
+		if _, ok := byID[id]; !ok {
+			t.Errorf("e2e file %s maps to missing catalog entry %s", entry.Name(), id)
 		}
 	}
 
