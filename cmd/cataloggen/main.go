@@ -67,7 +67,7 @@ func details(c catalog) string {
 	var b strings.Builder
 	b.WriteString("# X25519 attack catalog\n\n")
 	b.WriteString("Generated from `docs/attack-catalog.json` by `cmd/cataloggen`. Do not edit by hand.\n\n")
-	b.WriteString("Status meanings: `proven` is a mathematical/regression result, `demonstrated` is a runnable PoC, `mitigated` is a negative test against a safe implementation, and `documented` is literature-only.\n\n")
+	b.WriteString("Status meanings: `proven` is a mathematical/regression result, `demonstrated` is a runnable PoC, `mitigated` is a negative test against a safe implementation, and `documented` is literature-only or diagnostic-only.\n\n")
 	for _, a := range c.Attacks {
 		fmt.Fprintf(&b, "## %s — %s\n\n", a.ID, a.Title)
 		fmt.Fprintf(&b, "- **Layer:** %s\n- **Status:** %s\n- **Severity:** %s\n- **Tier:** %d\n", a.Layer, a.Status, a.Severity, a.Tier)
