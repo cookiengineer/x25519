@@ -9,6 +9,9 @@ import (
 
 // TestE2E_RNG_002_ForkSnapshotReuse demonstrates X25519-RNG-002.
 func TestE2E_RNG_002_ForkSnapshotReuse(t *testing.T) {
+	// A VM snapshot or fork restores the RNG state, so the next "random"
+	// private keys repeat. Supplying the same private-key bytes models that
+	// state reuse directly, without depending on crypto/ecdh's reader mixing.
 	alicePriv := testutil.Bytes(7002, 32)
 	bobPriv := testutil.Bytes(7003, 32)
 
@@ -25,8 +28,6 @@ func TestE2E_RNG_002_ForkSnapshotReuse(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A VM snapshot or fork restores the RNG state, so the second session
-	// generates exactly the same ephemeral key pair.
 	session2Alice, err := protocol.RawECDHFromPrivate(alicePriv)
 	if err != nil {
 		t.Fatal(err)
@@ -34,6 +35,12 @@ func TestE2E_RNG_002_ForkSnapshotReuse(t *testing.T) {
 	session2Bob, err := protocol.RawECDHFromPrivate(bobPriv)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if !bytes.Equal(session1Alice.PublicKey(), session2Alice.PublicKey()) {
+		t.Fatal("repeated RNG state did not repeat Alice's ephemeral key")
+	}
+	if !bytes.Equal(session1Bob.PublicKey(), session2Bob.PublicKey()) {
+		t.Fatal("repeated RNG state did not repeat Bob's ephemeral key")
 	}
 	key2, err := session2Alice.SessionKey(session2Bob.PublicKey(), nil)
 	if err != nil {

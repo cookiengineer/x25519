@@ -37,5 +37,23 @@ func TestE2E_PROTO_002_KCI(t *testing.T) {
 	if !bytes.Equal(attackerKey, aliceKey) || !protocol.VerifyStaticTag(aliceKey, attackerTag, label) {
 		t.Fatal("KCI attacker was not accepted")
 	}
-	t.Log("compromise of Alice's static key allowed impersonation of Bob")
+
+	// The stronger impersonation uses an attacker-chosen peer key. Alice
+	// derives the same rogue key and accepts the attacker's tag.
+	rogue, err := protocol.NewRawECDH(testutil.Reader(7215))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rogueKey, rogueTag, err := protocol.StaticDHKeyAndTag(alice.KeyPair.Private, rogue.PublicKey(), label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	aliceRogueKey, _, err := alice.Compute(rogue.PublicKey(), label)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(rogueKey, aliceRogueKey) || !protocol.VerifyStaticTag(aliceRogueKey, rogueTag, label) {
+		t.Fatal("KCI attacker was not accepted under a rogue peer key")
+	}
+	t.Log("compromise of Alice's static key allowed impersonation with Bob's or a rogue key")
 }
