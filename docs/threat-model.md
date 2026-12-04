@@ -1,0 +1,56 @@
+# Threat model
+
+## Assets
+
+- X25519 long-term private keys.
+- Ephemeral private keys and resulting session keys.
+- Peer identity and key ownership.
+- Forward secrecy of past sessions.
+- Protocol transcripts and negotiation state.
+- Confidentiality and authenticity of application messages.
+
+## Adversary capabilities
+
+The scenarios in this repository consider these adversaries:
+
+1. **Passive network attacker.** Observes public keys, ciphertexts and
+   transcripts.
+2. **Active MITM.** Replaces public keys, relays or modifies messages.
+3. **Malicious peer.** Chooses its own public keys, including low-order,
+   non-canonical and equivalent keys.
+4. **Compromised long-term key.** Learns one party's static private or signing
+   key, but not the peer's.
+5. **RNG failure.** Causes repeated or predictable ephemeral keys.
+6. **Protocol confusion.** Exploits missing identity, role, direction or
+   transcript binding.
+7. **Local implementation attacker.** Observes timing, branches or memory
+   access patterns, or induces faults. These are modelled only at the toy
+   level in this repository.
+
+## Assumptions
+
+- The underlying field and group arithmetic are correct.
+- The attacker cannot solve the elliptic-curve discrete logarithm problem in
+  the prime-order subgroup.
+- `crypto/rand` is a secure CSPRNG unless a scenario explicitly models RNG
+  failure.
+- Test keys and seeds are public and deterministic. No test secret is sensitive.
+
+## In scope
+
+- X25519 mathematical properties and edge cases.
+- Go standard-library and `x/crypto` implementation behavior.
+- Generic ECDH, static DH, signed ephemeral DH, toy channels, HPKE DHKEM and
+  the MLKEM768-X25519 hybrid.
+- Low-order, non-canonical, equivalent-key, MITM, KCI, UKS, reflection,
+  transcript-reuse and hybrid-combiner attacks.
+
+## Out of scope
+
+- New cryptanalysis of Curve25519.
+- Full side-channel or fault attacks against real CPUs or hardware tokens.
+- TLS/SSH/WireGuard/Signal protocol implementations beyond integration
+  regressions.
+- Compromise of the build toolchain or test environment.
+- Quantum cryptanalysis. X25519 is not post-quantum; hybrids are discussed
+  separately.

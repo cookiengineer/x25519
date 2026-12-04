@@ -1,0 +1,1363 @@
+{
+  "version": 1,
+  "attacks": [
+    {
+      "id": "X25519-MATH-001",
+      "title": "Group order, cofactor and base-point order",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "reference arithmetic only"
+      ],
+      "attack": "Verify p, the curve order 8L, the twist order 4L', and the order L of the base point.",
+      "expected": "The parameters match RFC 7748 and the base point has prime order L.",
+      "test": "TestX25519_MATH_001_GroupParameters",
+      "mitigation": [
+        "Use the standard parameters without modification."
+      ],
+      "references": [
+        "RFC 7748",
+        "Bernstein 2006"
+      ]
+    },
+    {
+      "id": "X25519-MATH-002",
+      "title": "Twist order and twist safety",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "reference arithmetic only"
+      ],
+      "attack": "Verify the quadratic twist has order 4L' and a large prime subgroup.",
+      "expected": "The twist is twist-safe; clamped scalars remove the cofactor-4 component.",
+      "test": "TestX25519_MATH_002_Twist",
+      "mitigation": [
+        "Use a twist-secure curve such as Curve25519 or reject twist points."
+      ],
+      "references": [
+        "SafeCurves twist security",
+        "RFC 7748"
+      ]
+    },
+    {
+      "id": "X25519-MATH-013",
+      "title": "Invalid-curve attacks are limited to the quadratic twist",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "x-only Montgomery ladder",
+        "no full-point input"
+      ],
+      "attack": "Try to supply a point from an unrelated curve. An x-only u-coordinate is always on Curve25519 or its quadratic twist.",
+      "expected": "Only the twist is reachable, and Curve25519's twist is twist-safe; there is no SIKE-style auxiliary-torsion projection.",
+      "test": "TestX25519_MATH_013_InvalidCurveLimitedToTwist",
+      "mitigation": [
+        "Use x-only X25519 or validate full points in generic EC code."
+      ],
+      "references": [
+        "SafeCurves invalid-curve attacks",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-MATH-003",
+      "title": "Scalar clamping and 251-bit scalar space",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "RFC 7748 scalar decoding"
+      ],
+      "attack": "Verify that clamping clears bits 0-2 and 255, sets bit 254, and leaves 251 free bits.",
+      "expected": "A clamped scalar is 2^254 + 8t with t < 2^251.",
+      "test": "TestX25519_MATH_003_Clamping",
+      "mitigation": [
+        "Rely on the specified clamping; do not use raw scalar bytes as identifiers."
+      ],
+      "references": [
+        "RFC 7748 \u00a75"
+      ]
+    },
+    {
+      "id": "X25519-MATH-004",
+      "title": "Low-order point classification",
+      "layer": "math",
+      "status": "proven",
+      "severity": "low",
+      "tier": 1,
+      "preconditions": [
+        "x-only Montgomery arithmetic"
+      ],
+      "attack": "Enumerate all points of order dividing 8 on the curve and order dividing 4 on the twist.",
+      "expected": "Orders 2, 4 and 8 exist; clamped X25519 maps all of them to zero.",
+      "test": "TestX25519_MATH_004_LowOrder",
+      "mitigation": [
+        "Reject all-zero shared secrets.",
+        "Validate peer public keys against a blocklist or derived check."
+      ],
+      "references": [
+        "RFC 7748 \u00a76.1",
+        "libsodium small-order blocklist"
+      ]
+    },
+    {
+      "id": "X25519-MATH-005",
+      "title": "Zero shared secret from low-order input",
+      "layer": "math",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "protocol accepts an attacker-supplied public key",
+        "zero output is not rejected"
+      ],
+      "attack": "Send a low-order point; the clamped scalar produces the all-zero shared secret.",
+      "expected": "The attacker knows the shared secret without any private key.",
+      "test": "TestX25519_MATH_005_ZeroSharedSecret",
+      "mitigation": [
+        "Abort if the X25519 output is all zero.",
+        "Bind the shared secret to a transcript and identity."
+      ],
+      "references": [
+        "RFC 7748 \u00a76.1",
+        "SafeCurves small-subgroup attacks"
+      ]
+    },
+    {
+      "id": "X25519-MATH-006",
+      "title": "Non-canonical encodings and high-bit masking",
+      "layer": "math",
+      "status": "proven",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "attacker can choose the public-key byte encoding"
+      ],
+      "attack": "Use u+p, high-bit-set, or other accepted encodings that map to the same field element.",
+      "expected": "X25519 accepts them and computes the same shared secret; naive byte blocklists can be bypassed.",
+      "test": "TestX25519_MATH_006_NonCanonical",
+      "mitigation": [
+        "Canonicalize before comparison",
+        "Check the derived shared secret, not only the input bytes.",
+        "Bind the original encoded key in the transcript."
+      ],
+      "references": [
+        "RFC 7748 \u00a75",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-MATH-007",
+      "title": "Equivalent public keys via low-order addition",
+      "layer": "math",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "clamped scalar",
+        "protocol treats a public key as an identity"
+      ],
+      "attack": "Add a low-order point T to a public key P; P+T has a different encoding but the same shared secret.",
+      "expected": "Multiple distinct public keys are equivalent under X25519.",
+      "test": "TestX25519_MATH_007_EquivalentPublicKeys",
+      "mitigation": [
+        "Include canonical public keys and identities in the KDF.",
+        "Do not use a shared secret alone as proof of ownership."
+      ],
+      "references": [
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-MATH-008",
+      "title": "Ed25519/Montgomery conversion and sign-bit aliasing",
+      "layer": "math",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "same seed used for Ed25519 and X25519",
+        "public key conversion"
+      ],
+      "attack": "Convert an Ed25519 public key to X25519; flipping the Ed25519 sign bit yields a different Ed25519 key with the same X25519 identity.",
+      "expected": "The conversion is not injective and links the two key formats.",
+      "test": "TestX25519_MATH_008_EdwardsConversion",
+      "mitigation": [
+        "Use XEdDSA or separate keys.",
+        "Bind the original key type and encoding in the protocol."
+      ],
+      "references": [
+        "XEdDSA specification",
+        "RFC 7748 \u00a74.1"
+      ]
+    },
+    {
+      "id": "X25519-MATH-009",
+      "title": "RFC 7748 and Wycheproof vectors",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "vendored test vectors"
+      ],
+      "attack": "Differential and regression testing against RFC 7748 and Project Wycheproof.",
+      "expected": "The reference ladder and crypto/ecdh agree on all accepted vectors.",
+      "test": "TestX25519_MATH_009_RFC7748",
+      "mitigation": [
+        "Run the vectors on every change."
+      ],
+      "references": [
+        "RFC 7748 \u00a75.2",
+        "Project Wycheproof x25519_test.json"
+      ]
+    },
+    {
+      "id": "X25519-MATH-010",
+      "title": "Reference ladder differential and fuzz testing",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "reference ladder",
+        "crypto/ecdh"
+      ],
+      "attack": "Fuzz arbitrary 32-byte scalars and points and compare the reference ladder with crypto/ecdh.",
+      "expected": "No panics and no disagreement on accepted inputs.",
+      "test": "TestX25519_MATH_010_ReferenceLadder",
+      "mitigation": [
+        "Use the standard library in production."
+      ],
+      "references": [
+        "RFC 7748 \u00a75"
+      ]
+    },
+    {
+      "id": "X25519-MATH-011",
+      "title": "Private-key byte aliasing",
+      "layer": "math",
+      "status": "demonstrated",
+      "severity": "low",
+      "tier": 1,
+      "preconditions": [
+        "raw private-key bytes used as an identifier"
+      ],
+      "attack": "Clamping ignores the low three bits and the top two bits (bit 254 is forced to 1); 32 raw keys map to one scalar.",
+      "expected": "Raw private-key fingerprints are not stable identifiers.",
+      "test": "TestX25519_MATH_011_PrivateKeyAliasing",
+      "mitigation": [
+        "Use the public key or a derived key ID, not raw private bytes."
+      ],
+      "references": [
+        "RFC 7748 \u00a75"
+      ]
+    },
+    {
+      "id": "X25519-MATH-012",
+      "title": "Reduced key space is brute-forceable",
+      "layer": "math",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "non-standard implementation with a small scalar space"
+      ],
+      "attack": "Brute-force a 16-bit scalar space in the deliberately unclamped toy ladder.",
+      "expected": "A small projection space is fatal; the real 2^251 space is not.",
+      "test": "TestX25519_MATH_012_ReducedKeySpace",
+      "mitigation": [
+        "Use full-size random scalars and the standard clamping rule."
+      ],
+      "references": [
+        "Bernstein 2006",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-001",
+      "title": "Legacy ScalarMult silently returns zero",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "golang.org/x/crypto/curve25519.ScalarMult"
+      ],
+      "attack": "Pass a low-order point; ScalarMult writes 32 zero bytes instead of returning an error.",
+      "expected": "Callers that do not check for zero accept a known shared secret.",
+      "test": "TestX25519_IMPL_001_LegacyScalarMult",
+      "mitigation": [
+        "Use curve25519.X25519 or crypto/ecdh and check the error."
+      ],
+      "references": [
+        "Go x/crypto/curve25519 documentation"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-002",
+      "title": "Canonical low-order blocklist bypass",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "blocklist compares exact canonical bytes"
+      ],
+      "attack": "Use a non-canonical or high-bit-set encoding of a low-order point.",
+      "expected": "The blocklist misses the value while X25519 still produces zero.",
+      "test": "TestX25519_IMPL_002_BlocklistBypass",
+      "mitigation": [
+        "Canonicalize first or reject based on the computed shared secret."
+      ],
+      "references": [
+        "RFC 7748 \u00a75",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-003",
+      "title": "Proof of ownership transfers across equivalent public keys",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "equivalent public keys",
+        "protocol uses shared-secret knowledge as proof of ownership"
+      ],
+      "attack": "Reuse Bob's proof for his public key B with an equivalent public key B' = B+T.",
+      "expected": "The proof verifies for a different public key byte string.",
+      "test": "TestX25519_IMPL_003_EquivalentKeyProofReuse",
+      "mitigation": [
+        "Bind canonical public keys and identities in the transcript."
+      ],
+      "references": [
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-004",
+      "title": "nacl/box accepts low-order recipient keys",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "golang.org/x/crypto/nacl/box",
+        "attacker-controlled or buggy recipient public key"
+      ],
+      "attack": "Encrypt to a low-order recipient key; the shared key is zero, so anyone can decrypt.",
+      "expected": "The ciphertext is not confidential.",
+      "test": "TestX25519_IMPL_004_BoxLowOrder",
+      "mitigation": [
+        "Reject low-order public keys before using box.",
+        "Use crypto/ecdh or HPKE with explicit validation."
+      ],
+      "references": [
+        "Go x/crypto/nacl/box",
+        "RFC 7748 \u00a76.1"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-005",
+      "title": "HPKE DHKEM(X25519) rejects low-order keys",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/hpke"
+      ],
+      "attack": "Attempt to encapsulate to a low-order X25519 recipient key.",
+      "expected": "HPKE rejects the operation.",
+      "test": "TestX25519_IMPL_005_HPKEDHKEM",
+      "mitigation": [
+        "Keep using crypto/hpke and check errors."
+      ],
+      "references": [
+        "RFC 9180",
+        "Go crypto/hpke"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-006",
+      "title": "HPKE MLKEM768-X25519 rejects low-order X25519 components",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/hpke hybrid KEM"
+      ],
+      "attack": "Construct a hybrid public key with a valid ML-KEM key and a low-order X25519 component.",
+      "expected": "HPKE rejects the hybrid key.",
+      "test": "TestX25519_IMPL_006_HPKEHybrid",
+      "mitigation": [
+        "Use the standard hybrid KEM and check errors."
+      ],
+      "references": [
+        "X-Wing draft",
+        "Go crypto/hpke"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-007",
+      "title": "TLS 1.3 X25519 integration",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/tls",
+        "TLS 1.3"
+      ],
+      "attack": "Force an X25519 TLS 1.3 handshake and verify the negotiated group.",
+      "expected": "The standard stack negotiates X25519 successfully.",
+      "test": "TestX25519_IMPL_007_TLS13",
+      "mitigation": [
+        "Use the standard TLS stack and verify certificates."
+      ],
+      "references": [
+        "RFC 8446",
+        "RFC 8446 \u00a74.2.8.2"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-008",
+      "title": "SSH curve25519-sha256 integration",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 2,
+      "preconditions": [
+        "golang.org/x/crypto/ssh"
+      ],
+      "attack": "Exercise curve25519-sha256 key exchange and verify host keys.",
+      "expected": "The standard SSH stack completes an X25519 handshake and rejects invalid low-order peer keys.",
+      "test": "TestX25519_IMPL_008_SSH",
+      "mitigation": [
+        "Use the standard SSH stack and verify host keys."
+      ],
+      "references": [
+        "RFC 8731",
+        "Go x/crypto/ssh"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-009",
+      "title": "Unclamped scalar leaks k mod 8 up to sign",
+      "layer": "lab",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "implementation forgot scalar clamping",
+        "attacker can choose peer public key"
+      ],
+      "attack": "Send an order-8 point and enumerate the x-coordinate candidate classes.",
+      "expected": "At most about two bits leak from the order-8 x-coordinate (four classes); the twist order-4 point gives one bit. This is not a full key recovery against standard X25519.",
+      "test": "TestX25519_IMPL_009_UnclampedSmallSubgroup",
+      "mitigation": [
+        "Always apply RFC 7748 clamping."
+      ],
+      "references": [
+        "SafeCurves small-subgroup attacks",
+        "RFC 7748 \u00a75"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-010",
+      "title": "Invalid-curve attack on a generic Weierstrass toy",
+      "layer": "lab",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "generic short-Weierstrass scalar multiplication",
+        "no point validation",
+        "smooth-order attack curves"
+      ],
+      "attack": "Send points from other curves with the same a coefficient; recover the scalar modulo small primes and combine with CRT.",
+      "expected": "Full recovery of the toy 7-bit scalar.",
+      "test": "TestX25519_IMPL_010_InvalidCurve",
+      "mitigation": [
+        "Use x-only X25519 or validate full points.",
+        "Use twist-safe curves."
+      ],
+      "references": [
+        "Biehl-Meyer-M\u00fcller 2000",
+        "SafeCurves invalid-curve attacks"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-011",
+      "title": "Toy fault injection and scalar recovery",
+      "layer": "lab",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "attacker can induce a scalar fault",
+        "toy scalar space"
+      ],
+      "attack": "Flip one scalar bit and brute-force the small scalar from correct/faulty public keys.",
+      "expected": "Fault pairs leak scalar information; real X25519 requires a much stronger attack.",
+      "test": "TestX25519_IMPL_011_FaultInjection",
+      "mitigation": [
+        "Use fault-resistant hardware and verify outputs."
+      ],
+      "references": [
+        "Fault attacks on elliptic curves"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-012",
+      "title": "Branch-trace and timing harness",
+      "layer": "lab",
+      "status": "demonstrated",
+      "severity": "low",
+      "tier": 2,
+      "preconditions": [
+        "implementation with secret-dependent branches"
+      ],
+      "attack": "Record ladder branch traces and compare fixed vs scalar-dependent behavior; optionally measure crypto/ecdh timings.",
+      "expected": "Naive cswap traces depend on the scalar; constant-time traces do not. Timing results are diagnostic only.",
+      "test": "TestX25519_IMPL_012_BranchTrace",
+      "mitigation": [
+        "Use constant-time field arithmetic and cswap.",
+        "Review assembly and run dudect/ctgrind-style tools."
+      ],
+      "references": [
+        "RFC 7748 \u00a75.1",
+        "Genkin et al. 2017"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-013",
+      "title": "crypto/ecdh rejects low-order points",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/ecdh"
+      ],
+      "attack": "Pass a low-order public key to ECDH.",
+      "expected": "ECDH returns an error.",
+      "test": "TestX25519_IMPL_013_ECDHRejectsLowOrder",
+      "mitigation": [
+        "Use crypto/ecdh and check the error."
+      ],
+      "references": [
+        "Go crypto/ecdh"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-014",
+      "title": "crypto/ecdh accepts non-canonical and twist inputs",
+      "layer": "implementation",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/ecdh"
+      ],
+      "attack": "Pass non-canonical encodings of the same u-coordinate.",
+      "expected": "They are accepted and produce the same shared secret.",
+      "test": "TestX25519_IMPL_014_ECDHAcceptsNonCanonical",
+      "mitigation": [
+        "Canonicalize before using a key as an identifier."
+      ],
+      "references": [
+        "RFC 7748 \u00a75",
+        "Go crypto/ecdh"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-001",
+      "title": "Unauthenticated ECDH is vulnerable to MITM",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "critical",
+      "tier": 1,
+      "preconditions": [
+        "raw ECDH without peer authentication"
+      ],
+      "attack": "Terminate two separate X25519 exchanges and relay messages.",
+      "expected": "The attacker recovers both session keys.",
+      "test": "TestX25519_PROTO_001_MITM",
+      "mitigation": [
+        "Authenticate ephemeral keys with signatures or a pre-shared key.",
+        "Bind identities and transcripts."
+      ],
+      "references": [
+        "RFC 7748 \u00a76",
+        "TLS 1.3",
+        "Noise"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-002",
+      "title": "Static DH is vulnerable to key-compromise impersonation",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "static DH authentication",
+        "one long-term private key is compromised"
+      ],
+      "attack": "Use the compromised private key with the peer's public key to compute the authentication tag.",
+      "expected": "The attacker impersonates any peer to the compromised party.",
+      "test": "TestX25519_PROTO_002_KCI",
+      "mitigation": [
+        "Use signed ephemeral DH and bind identities."
+      ],
+      "references": [
+        "KCI attacks",
+        "MQV/HMQV literature"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-003",
+      "title": "Unknown key share from missing identity binding",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "signatures cover only ephemeral keys"
+      ],
+      "attack": "Give the two parties different views of the peer identity; both accept the same key.",
+      "expected": "Alice thinks Bob is the peer while Bob thinks Mallory is.",
+      "test": "TestX25519_PROTO_003_UKS",
+      "mitigation": [
+        "Include identities and full transcript in signatures and KDF."
+      ],
+      "references": [
+        "Blake-Wilson/Menezes UKS",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-004",
+      "title": "Unknown key share via equivalent public key",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "public key used as identity",
+        "equivalent public key substitution"
+      ],
+      "attack": "Replace Bob's public key with an equivalent key and use it as another identity.",
+      "expected": "The same shared secret is reached under a different key byte string.",
+      "test": "TestX25519_PROTO_004_EquivalentKeyUKS",
+      "mitigation": [
+        "Bind canonical public keys and identities in the KDF."
+      ],
+      "references": [
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-005",
+      "title": "Low-order server key impersonation",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "client accepts a low-order server key",
+        "client does not check zero output"
+      ],
+      "attack": "Server sends a low-order point; client derives the known zero secret.",
+      "expected": "Attacker predicts the client's session key.",
+      "test": "TestX25519_PROTO_005_LowOrderServer",
+      "mitigation": [
+        "Reject zero shared secrets and validate peer keys."
+      ],
+      "references": [
+        "RFC 7748 \u00a76.1"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-006",
+      "title": "Low-order client key predicts server session key",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "server accepts a low-order client key"
+      ],
+      "attack": "Client sends a low-order point; server derives the known zero secret.",
+      "expected": "Malicious client predicts the server's session key.",
+      "test": "TestX25519_PROTO_006_LowOrderClient",
+      "mitigation": [
+        "Reject zero shared secrets and validate peer keys."
+      ],
+      "references": [
+        "RFC 7748 \u00a76.1"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-007",
+      "title": "Ephemeral key reuse breaks forward secrecy",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "RNG failure or static ephemeral key"
+      ],
+      "attack": "Reuse the same ephemeral private key across sessions.",
+      "expected": "The session key repeats.",
+      "test": "TestX25519_PROTO_007_EphemeralReuse",
+      "mitigation": [
+        "Generate a fresh ephemeral key per session with a CSPRNG."
+      ],
+      "references": [
+        "RFC 7748 \u00a76"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-008",
+      "title": "KDF without transcript binds keys across sessions",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "same static keys",
+        "KDF omits transcript"
+      ],
+      "attack": "Derive the same key in different sessions.",
+      "expected": "Old ciphertexts can be replayed or cross-session keys collide.",
+      "test": "TestX25519_PROTO_008_TranscriptBinding",
+      "mitigation": [
+        "Include a transcript hash, nonces and identities in HKDF."
+      ],
+      "references": [
+        "RFC 9180",
+        "TLS 1.3 key schedule"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-009",
+      "title": "Missing role labels enable reflection",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "same key in both directions",
+        "same nonce sequence"
+      ],
+      "attack": "Reflect a ciphertext back to its sender.",
+      "expected": "The sender's receive path accepts its own message.",
+      "test": "TestX25519_PROTO_009_Reflection",
+      "mitigation": [
+        "Derive direction-specific keys.",
+        "Bind roles and message direction."
+      ],
+      "references": [
+        "Protocol reflection attacks"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-010",
+      "title": "Flawed hybrid combiner ignores the PQ component",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "hybrid protocol with a combiner that uses only X25519"
+      ],
+      "attack": "Force the X25519 contribution to zero or known; the PQ contribution is ignored.",
+      "expected": "The hybrid collapses to X25519.",
+      "test": "TestX25519_PROTO_010_FlawedHybridCombiner",
+      "mitigation": [
+        "Use a standard hybrid KEM combiner such as X-Wing."
+      ],
+      "references": [
+        "X-Wing draft",
+        "RFC 9180"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-011",
+      "title": "Ed25519/X25519 key reuse and sign-bit aliasing",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "one seed used for signing and DH"
+      ],
+      "attack": "Link the Ed25519 and X25519 keys; flip the Ed25519 sign bit to create an alias with the same X25519 identity.",
+      "expected": "Revocation and identity binding can be bypassed.",
+      "test": "TestX25519_PROTO_011_KeyReuse",
+      "mitigation": [
+        "Use XEdDSA or separate keys.",
+        "Bind key type and encoding."
+      ],
+      "references": [
+        "XEdDSA specification"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-012",
+      "title": "HPKE base mode low-order recipient",
+      "layer": "protocol",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "crypto/hpke DHKEM(X25519)"
+      ],
+      "attack": "Seal to a low-order recipient public key.",
+      "expected": "HPKE rejects the key.",
+      "test": "TestX25519_PROTO_012_HPKEBaseLowOrder",
+      "mitigation": [
+        "Use crypto/hpke and check errors."
+      ],
+      "references": [
+        "RFC 9180"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-013",
+      "title": "Signed ephemeral ECDH mitigates MITM, KCI and UKS",
+      "layer": "protocol",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "signed ephemeral keys",
+        "identities and transcript bound"
+      ],
+      "attack": "Attempt to substitute identities or signatures.",
+      "expected": "Verification fails.",
+      "test": "TestX25519_PROTO_013_SignedECDHMitigation",
+      "mitigation": [
+        "Bind identities, ephemeral keys and protocol labels in signatures and KDF."
+      ],
+      "references": [
+        "SIGMA",
+        "TLS 1.3",
+        "Noise"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-001",
+      "title": "Per-step variable-time ladder leaks scalar bits",
+      "layer": "timing",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "fine-grained local timing or branch observation",
+        "variable-time ladder"
+      ],
+      "attack": "Record per-bit timings of a ladder whose work depends on the scalar bit; average repeats and classify each bit.",
+      "expected": "The full 8-bit toy scalar is recovered.",
+      "test": "TestE2E_TIMING_001_LeakyLadderBitRecovery",
+      "mitigation": [
+        "Use a constant-time conditional swap and constant-time field arithmetic."
+      ],
+      "references": [
+        "RFC 7748 \u00a75.1",
+        "Genkin et al. 2017"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-002",
+      "title": "Total-time Hamming-weight leak reduces the key space",
+      "layer": "timing",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "double-and-add loop with set-bit-dependent work",
+        "remote timing observation"
+      ],
+      "attack": "Measure total scalar-multiplication time and classify the Hamming weight of the secret.",
+      "expected": "The candidate key space shrinks from 256 to C(8,w); for weight 4 that is 70 keys.",
+      "test": "TestE2E_TIMING_002_HammingWeightLeak",
+      "mitigation": [
+        "Use a fixed operation sequence, blinding, and constant-time arithmetic."
+      ],
+      "references": [
+        "Kocher 1996",
+        "Brumley-Boneh 2003"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-003",
+      "title": "Secret-indexed window table leaks nibbles",
+      "layer": "timing",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "secret-dependent table index",
+        "observable per-lookup timing or cache state"
+      ],
+      "attack": "Recover each nibble from per-lookup timing of a 16-entry table; the reproducible test uses the deterministic window-table duration model with noise.",
+      "expected": "The full 16-bit toy secret is recovered from noisy per-nibble timings.",
+      "test": "TestE2E_TIMING_003_WindowTableLookup",
+      "mitigation": [
+        "Avoid secret table indices; use constant-time selection or a fixed-window comb with masked loads."
+      ],
+      "references": [
+        "Bernstein 2005 cache-timing",
+        "Genkin et al. 2017"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-004",
+      "title": "Chosen-input timing oracle recovers the scalar",
+      "layer": "timing",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "attacker can choose an input mask",
+        "timing depends on secret bits selected by the mask"
+      ],
+      "attack": "Query one-hot inputs and test whether each query is slower than the zero input.",
+      "expected": "The full 8-bit toy secret is recovered despite Gaussian and uniform noise.",
+      "test": "TestE2E_TIMING_004_ChosenInputRecovery",
+      "mitigation": [
+        "Remove input-dependent secret branches and use constant-time execution."
+      ],
+      "references": [
+        "Kocher 1996",
+        "dudect methodology"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-005",
+      "title": "Constant-time ladder negative control",
+      "layer": "timing",
+      "status": "mitigated",
+      "severity": "info",
+      "tier": 2,
+      "preconditions": [
+        "fixed operation sequence",
+        "constant-time conditional swap"
+      ],
+      "attack": "Apply the same per-bit timing analysis to a constant-work ladder.",
+      "expected": "The timing spread is small and the bit-recovery attack has no signal.",
+      "test": "TestE2E_TIMING_005_ConstantTimeControl",
+      "mitigation": [
+        "Keep the operation sequence and memory access pattern secret-independent."
+      ],
+      "references": [
+        "RFC 7748 \u00a75.1"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-006",
+      "title": "Dudect-style measurement of crypto/ecdh X25519",
+      "layer": "timing",
+      "status": "documented",
+      "severity": "info",
+      "tier": 2,
+      "preconditions": [
+        "local measurement environment",
+        "many samples"
+      ],
+      "attack": "Compare a fixed X25519 private key with a pool of random private keys using Welch t, p-value, effect size and bootstrap CI.",
+      "expected": "Diagnostic only. A significant result would be a finding; a non-significant result does not prove constant-time behavior.",
+      "test": "TestE2E_TIMING_006_CryptoECDHDudect",
+      "mitigation": [
+        "Use constant-time implementations and review the compiled code; use dudect/ctgrind for assurance."
+      ],
+      "references": [
+        "dudect",
+        "Reparaz et al. 2017",
+        "Genkin et al. 2017"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-007",
+      "title": "Timing harness validation",
+      "layer": "timing",
+      "status": "proven",
+      "severity": "info",
+      "tier": 2,
+      "preconditions": [
+        "simulated distributions with known properties"
+      ],
+      "attack": "Run A/A and A/B trials through the statistical harness.",
+      "expected": "A/A false positives stay near the nominal rate and a known mean shift is detected reliably.",
+      "test": "TestE2E_TIMING_007_HarnessValidation",
+      "mitigation": [
+        "Validate any side-channel harness before trusting its results."
+      ],
+      "references": [
+        "dudect",
+        "TVLA"
+      ]
+    },
+    {
+      "id": "X25519-RNG-001",
+      "title": "Weak ephemeral RNG allows full session-key recovery",
+      "layer": "randomness",
+      "status": "demonstrated",
+      "severity": "critical",
+      "tier": 1,
+      "preconditions": [
+        "ephemeral private key has low entropy",
+        "attacker observes the public key"
+      ],
+      "attack": "Brute-force the small seed space, match the public key, recover the ephemeral private key and derive the session key.",
+      "expected": "A 12-bit seed space is recovered in well under a second; a 16-bit space is only 65,536 candidates.",
+      "test": "TestE2E_RNG_001_WeakEphemeralRNG",
+      "mitigation": [
+        "Use a CSPRNG",
+        "Detect fork/snapshot RNG reuse",
+        "Run entropy health tests",
+        "Use fresh ephemeral keys"
+      ],
+      "references": [
+        "NIST SP 800-90B",
+        "RFC 7748 \u00a76"
+      ]
+    },
+    {
+      "id": "X25519-RNG-002",
+      "title": "Fork or snapshot RNG reuse repeats session keys",
+      "layer": "randomness",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 1,
+      "preconditions": [
+        "VM snapshot, fork, or cloned container restores RNG state"
+      ],
+      "attack": "Two sessions generate identical ephemeral keys; recorded traffic from one session decrypts with the other session's state.",
+      "expected": "Forward secrecy is lost and recorded ciphertext is replayed.",
+      "test": "TestE2E_RNG_002_ForkSnapshotReuse",
+      "mitigation": [
+        "Mix fresh OS entropy after fork/snapshot",
+        "Use fork-safe RNG APIs",
+        "Rotate ephemeral keys"
+      ],
+      "references": [
+        "CVE-2008-0166 Debian OpenSSL RNG",
+        "NIST SP 800-90B"
+      ]
+    },
+    {
+      "id": "X25519-FAULT-001",
+      "title": "Faulted zero-check re-enables low-order attacks",
+      "layer": "fault",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "attacker can fault the shared-secret validation"
+      ],
+      "attack": "Skip or corrupt the all-zero check after a low-order peer key is processed.",
+      "expected": "The known zero shared secret is accepted and the attacker decrypts the session.",
+      "test": "TestE2E_FAULT_001_ZeroCheckBypass",
+      "mitigation": [
+        "Use redundant checks and fault detection",
+        "Reject low-order keys before use",
+        "Use hardware with fault countermeasures"
+      ],
+      "references": [
+        "Fault attacks on elliptic curves",
+        "RFC 7748 \u00a76.1"
+      ]
+    },
+    {
+      "id": "X25519-FAULT-002",
+      "title": "Toy differential fault analysis recovers a scalar",
+      "layer": "fault",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "attacker can inject a scalar fault and observe correct/faulty outputs"
+      ],
+      "attack": "Flip one scalar bit and brute-force the small toy scalar from the output pair.",
+      "expected": "The toy scalar is recovered; a real X25519 fault attack requires a precise hardware fault model.",
+      "test": "TestE2E_FAULT_002_ScalarFaultRecovery",
+      "mitigation": [
+        "Fault-resistant hardware",
+        "Verify outputs",
+        "Use redundant scalar multiplication"
+      ],
+      "references": [
+        "Biehl-Meyer-M\u00fcller 2000",
+        "Differential fault analysis literature"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-015",
+      "title": "Hybrid downgrade strips the post-quantum component",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "negotiation allows classical-only fallback",
+        "attacker can modify the offer"
+      ],
+      "attack": "Remove the MLKEM768-X25519 suite from the client offer so the server selects X25519.",
+      "expected": "The connection succeeds with classical-only security; a future quantum attacker can harvest and decrypt.",
+      "test": "TestE2E_PROTO_015_HybridDowngrade",
+      "mitigation": [
+        "Require hybrid suites",
+        "Authenticate the negotiation",
+        "Do not allow silent classical fallback"
+      ],
+      "references": [
+        "X-Wing draft",
+        "RFC 9180"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-016",
+      "title": "Cross-protocol key reuse and sign-bit alias",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 1,
+      "preconditions": [
+        "same seed used for Ed25519 and X25519",
+        "revocation or identity list keyed by Ed25519 bytes"
+      ],
+      "attack": "Link the two key formats and flip the Ed25519 sign bit to create a new byte string with the same X25519 identity.",
+      "expected": "The alias is not revoked but still maps to the same X25519 key.",
+      "test": "TestE2E_PROTO_016_CrossProtocolKeyReuse",
+      "mitigation": [
+        "Use separate keys or XEdDSA",
+        "Bind key type and encoding in identities"
+      ],
+      "references": [
+        "XEdDSA specification"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-017",
+      "title": "Key-share replay reuses a session key",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "no ephemeral freshness or nonce binding"
+      ],
+      "attack": "Replay the same key shares in a new session and reuse the previous session key.",
+      "expected": "Recorded ciphertext opens in the replayed session.",
+      "test": "TestE2E_PROTO_017_KeyShareReplay",
+      "mitigation": [
+        "Fresh ephemeral keys per session",
+        "Bind nonces and transcript",
+        "Reject replayed key shares"
+      ],
+      "references": [
+        "TLS 1.3 transcript binding",
+        "Noise protocol framework"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-018",
+      "title": "Missing key confirmation hides a key mismatch",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "handshake returns success before key confirmation"
+      ],
+      "attack": "Give the parties different transcripts so they derive different keys but both believe the handshake succeeded.",
+      "expected": "The mismatch is detected only when application traffic fails.",
+      "test": "TestE2E_PROTO_018_MissingKeyConfirmation",
+      "mitigation": [
+        "Add explicit key confirmation",
+        "Bind the transcript into the KDF",
+        "Authenticate the handshake"
+      ],
+      "references": [
+        "SIGMA",
+        "TLS 1.3",
+        "Noise"
+      ]
+    },
+    {
+      "id": "X25519-PROTO-019",
+      "title": "Raw shared-secret downgrade removes transcript separation",
+      "layer": "protocol",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "protocol permits a raw-X25519 mode"
+      ],
+      "attack": "Force the raw mode and use the shared secret directly as a channel key across sessions.",
+      "expected": "The key repeats and recorded ciphertext decrypts.",
+      "test": "TestE2E_PROTO_019_RawSharedSecretDowngrade",
+      "mitigation": [
+        "Always derive keys with HKDF and a transcript",
+        "Do not negotiate raw shared-secret modes"
+      ],
+      "references": [
+        "RFC 9180",
+        "TLS 1.3 key schedule"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-015",
+      "title": "Generic invalid-curve fallback recovers a scalar",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "full-point generic EC API",
+        "no curve validation",
+        "same short-Weierstrass a coefficient"
+      ],
+      "attack": "Send points from smooth-order curves with different b coefficients and combine residues with CRT.",
+      "expected": "The toy scalar is fully recovered.",
+      "test": "TestE2E_IMPL_015_GenericInvalidCurve",
+      "mitigation": [
+        "Use x-only X25519",
+        "Validate full points",
+        "Use twist-safe curves"
+      ],
+      "references": [
+        "Biehl-Meyer-M\u00fcller 2000",
+        "SafeCurves invalid-curve attacks"
+      ]
+    },
+    {
+      "id": "X25519-IMPL-016",
+      "title": "Weak passphrase-derived private key",
+      "layer": "implementation",
+      "status": "demonstrated",
+      "severity": "high",
+      "tier": 2,
+      "preconditions": [
+        "private key derived from a low-entropy passphrase",
+        "offline attacker"
+      ],
+      "attack": "Run a dictionary attack against the derived X25519 public key.",
+      "expected": "The passphrase and private key are recovered.",
+      "test": "TestE2E_IMPL_016_WeakPassphrase",
+      "mitigation": [
+        "Use a memory-hard KDF with a strong salt",
+        "Enforce passphrase entropy",
+        "Use hardware-backed keys"
+      ],
+      "references": [
+        "Argon2",
+        "scrypt",
+        "PBKDF2"
+      ]
+    },
+    {
+      "id": "X25519-MATH-014",
+      "title": "No feasible classical primitive break",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "correct X25519 implementation"
+      ],
+      "attack": "Attempt discrete-log or brute-force recovery of the clamped scalar.",
+      "expected": "The subgroup is about 2^253 and Pollard rho is about 2^126; the clamped scalar space is 2^251.",
+      "test": "TestE2E_LIMIT_001_PrimitiveBreakInfeasible",
+      "mitigation": [
+        "None needed for the primitive; migrate to hybrids for quantum resistance"
+      ],
+      "references": [
+        "RFC 7748 \u00a77",
+        "SafeCurves"
+      ]
+    },
+    {
+      "id": "X25519-MATH-015",
+      "title": "x-only invalid-curve attack is limited to the twist",
+      "layer": "math",
+      "status": "proven",
+      "severity": "info",
+      "tier": 1,
+      "preconditions": [
+        "x-only Montgomery ladder"
+      ],
+      "attack": "Try to supply a point from an unrelated curve.",
+      "expected": "Every x-coordinate is on Curve25519 or its quadratic twist, and the twist is twist-safe.",
+      "test": "TestE2E_LIMIT_002_XOnlyInvalidCurve",
+      "mitigation": [
+        "Use x-only X25519 or validate full points"
+      ],
+      "references": [
+        "SafeCurves invalid-curve attacks",
+        "RFC 7748 \u00a77"
+      ]
+    },
+    {
+      "id": "X25519-MATH-016",
+      "title": "Low-order x-only leak is bounded",
+      "layer": "math",
+      "status": "proven",
+      "severity": "low",
+      "tier": 1,
+      "preconditions": [
+        "unclamped scalar",
+        "attacker can choose the peer point"
+      ],
+      "attack": "Use an order-8 point to recover the scalar residue.",
+      "expected": "The x-coordinate identifies k modulo 8 only up to sign; the candidate set has at most four entries and cannot recover the full key.",
+      "test": "TestE2E_LIMIT_003_LowOrderLeakBound",
+      "mitigation": [
+        "Always clamp the scalar"
+      ],
+      "references": [
+        "SafeCurves small-subgroup attacks",
+        "RFC 7748 \u00a75"
+      ]
+    },
+    {
+      "id": "X25519-SIDE-008",
+      "title": "Real cache-line attack on table-based implementations",
+      "layer": "timing",
+      "status": "documented",
+      "severity": "medium",
+      "tier": 2,
+      "preconditions": [
+        "secret-indexed table",
+        "co-resident cache attacker",
+        "hardware access"
+      ],
+      "attack": "Use Prime+Probe, Flush+Reload, or a similar cache primitive to recover table indices.",
+      "expected": "The same nibble information as X25519-SIDE-003; a pure-Go unit test cannot reproduce real cache eviction reliably.",
+      "test": "",
+      "mitigation": [
+        "Avoid secret table indices",
+        "Use constant-time selection",
+        "Use a constant-time implementation"
+      ],
+      "references": [
+        "Genkin et al. 2017",
+        "Bernstein 2005 cache-timing"
+      ]
+    }
+  ]
+}
