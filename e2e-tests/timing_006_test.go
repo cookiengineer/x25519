@@ -2,20 +2,19 @@ package e2e_test
 
 import (
 	"crypto/ecdh"
-	"os"
-	"testing"
-
 	"github.com/cookiengineer/x25519/testutil"
 	"github.com/cookiengineer/x25519/timing"
+	"os"
+	"testing"
 )
 
-// TestE2E_TIMING_006_CryptoECDHDudect demonstrates X25519-SIDE-006.
+// TestE2E_SIDE_006_CryptoECDHDudect demonstrates X25519-SIDE-006.
 //
 // This is a diagnostic dudect-style measurement of Go's crypto/ecdh X25519
 // implementation. It is skipped unless X25519_TIMING=1 is set. It reports a
 // result but does not fail by default: a significant t-value would be a
 // finding, while a non-significant one does not prove constant-time behavior.
-func TestE2E_TIMING_006_CryptoECDHDudect(t *testing.T) {
+func TestE2E_SIDE_006_CryptoECDHDudect(t *testing.T) {
 	if testing.Short() {
 		t.Skip("crypto/ecdh timing diagnostic skipped in -short mode")
 	}
