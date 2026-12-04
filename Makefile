@@ -32,16 +32,16 @@ docs:
 	$(GO) run ./cmd/cataloggen
 
 timing:
-	X25519_TIMING=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_TIMING'
+	X25519_TIMING=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_SIDE'
 
 timing-fast:
-	$(GO) test -v ./e2e-tests/... -run 'TestE2E_TIMING_(001|002|003|004|005|007)'
+	$(GO) test -v ./e2e-tests/... -run 'TestE2E_SIDE_(001|002|003|004|005|007|008)'
 
 timing-strict:
-	X25519_TIMING=1 X25519_TIMING_STRICT=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_TIMING'
+	X25519_TIMING=1 X25519_TIMING_STRICT=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_SIDE'
 
 timing-ecdh:
-	X25519_TIMING=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_TIMING_006'
+	X25519_TIMING=1 $(GO) test -v ./e2e-tests/... -run 'TestE2E_SIDE_006'
 
 clean:
 	rm -f coverage.out
